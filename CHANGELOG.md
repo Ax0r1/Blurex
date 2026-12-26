@@ -15,6 +15,10 @@
   benchmark and lab detection-quality evaluation.
 - Fixes: malformed URL authority and malformed LLM provider responses
   now fail safely instead of raising unexpected exceptions.
-- 243 tests green. Independent audit, pen test, certification,
+- Seven security fixes: verified-only identity headers, bounded
+  campaign memory, validated trusted-proxy forwarding, pinned-IP
+  SSRF/DNS-rebinding defence, strict HTTP framing isolation,
+  archive/file inspection pipeline, BanStore/Strike lifecycle.
+- 340 tests green. Independent audit, pen test, certification,
   multi-tenancy, distributed state and signed releases remain
   NOT_IMPLEMENTED and are not claimed.

@@ -2,21 +2,24 @@
 
 Classification per the engineering specification. No capability is
 INDEPENDENTLY_AUDITED or PRODUCTION_VALIDATED. Test evidence:
-243 unittest cases green locally (Python 3.11/3.12 in CI), including
+340 unittest cases green locally (Python 3.11/3.12 in CI), including
 P0 security regression, WAF body/multipart, correlation/identity,
 observability, threat-intel/rule-lifecycle/privacy and fuzz suites.
 
 | Capability | Status | Evidence |
 |---|---|---|
 | Deterministic WAF core (no LLM) | SECURITY_TESTED | `test_p0_security`, lab suites |
-| Operating modes + traceable rules | SECURITY_TESTED | `ModeTests`; registry BX-WAF-001..039 |
+| Operating modes + traceable rules | SECURITY_TESTED | `ModeTests`; registry BX-WAF-001..045 |
 | HTTP framing rejection | SECURITY_TESTED | Raw-socket `ProtocolTests` |
 | Multipart limits + body inspection policy | SECURITY_TESTED | `test_waf_body` (32 tests); 256 KiB full-inspection default, honest coverage record, size refusals never ban |
 | Mature proxy / Coraza CRS integration | LAB_VALIDATED | Reference configs in `deploy/nginx`, `deploy/coraza`; not runtime-validated in this environment |
 | Request/resource hard limits | SECURITY_TESTED | `LimitTests`; bounded limiter/state/logs/connections |
 | Trusted-proxy client identity | SECURITY_TESTED | Proxy lab + IPv4/IPv6 identity tests |
-| Ban identity separation | SECURITY_TESTED | `IdentityTests.test_ban_identity_separation` |
-| SSRF policy (LLM + webhook) | SECURITY_TESTED | `SsrfTests`; DNS-rebinding window documented |
+| Ban identity separation + verified identity | SECURITY_TESTED | `test_fix_identity_banstore`, `test_fix_waf.IdentityTests`; spoofed `x-blurex-*` headers stripped, provenance/confidence recorded |
+| Campaign memory bounds | SECURITY_TESTED | `test_fix_waf.CampaignTests`; per-collection caps, timestamp expiry, `campaign_stats()` |
+| BanStore/Strike lifecycle | SECURITY_TESTED | Bounded stores, actual expiry removal, validated persistence, bounded audit events |
+| Archive/file inspection | SECURITY_TESTED | `file_scan.py`; zip/tar/gzip limits, traversal/expansion/nesting, honest fully/partially/uninspected records |
+| SSRF policy (LLM + webhook) | SECURITY_TESTED | `test_fix_ssrf` (32 tests); resolve-once, connect to validated pinned IP, SNI/Host preserved, redirects refused/revalidated |
 | AI tool authorization + execution gate | SECURITY_TESTED | `authz.ToolExecutionGate`, `execute_response_actions`; deny-by-default |
 | Agent identity + provenance | SECURITY_TESTED | `agent_identity.py` HMAC assertions, revocation, child narrowing |
 | Multi-agent correlation graph | UNIT_TESTED | `correlation.py`; weak links never auto-classify or block |
@@ -48,7 +51,7 @@ observability, threat-intel/rule-lifecycle/privacy and fuzz suites.
 3. Client IP cannot be spoofed via untrusted headers — identity tests.
 4. Rate limiting bounded — `test_rate_limiter_memory_bounded`.
 5. Explicit size/time limits — `LimitTests`, multipart/body policy tests.
-6. SSRF validates destinations — `SsrfTests` (rebinding window open).
+6. SSRF validates destinations — `test_fix_ssrf`; pinned-IP connection closes the rebinding window for LLM/webhook.
 7. AI tool actions need independent authorization — execution gate tests.
 8. LLM failure does not disable protection — deterministic core tests.
 9. Events retain traceable evidence — decision trace + correlation evidence.

@@ -562,8 +562,19 @@ def render_report(findings: list[Finding], site: str,
 def notify(findings: list[Finding], site: str,
            report_file: str = "", webhook_url: str = "",
            email_to: str = "", smtp_host: str = "",
-           sender: Callable[..., Any] | None = None) -> dict[str, Any]:
-    """Deliver the admin report via the owner's configured channels."""
+           sender: Callable[..., Any] | None = None,
+           webhook_resolver: Any = None,
+           webhook_connector: Any = None) -> dict[str, Any]:
+    """Deliver the admin report via the owner's configured channels.
+
+    The webhook POST goes over a DNS-pinned connection
+    (blurex.ssrf.pinned_fetch): DNS is resolved and validated once
+    and the socket connects only to a validated IP, so a rebinding
+    answer cannot redirect the report to an internal address.
+    Redirects are not followed.  ``webhook_resolver`` /
+    ``webhook_connector`` are injectable for tests; a caller-supplied
+    ``sender`` remains the caller's own transport, as before.
+    """
     result: dict[str, Any] = {"file": None, "webhook": None, "email": None}
     report_en = render_report(findings, site, "en")
     report_ar = render_report(findings, site, "ar")
@@ -578,27 +589,32 @@ def notify(findings: list[Finding], site: str,
         if parsed.scheme != "https" and parsed.hostname not in (
                 "127.0.0.1", "localhost"):
             raise ValueError("webhook must be https (or localhost for tests)")
-        if sender is None and parsed.scheme == "https":
-            # SSRF policy on the real outbound connection (spec 21):
-            # private/reserved/metadata destinations are refused.
-            from .ssrf import validate_outbound_url
-            validate_outbound_url(webhook_url)
         if sender is not None:
             sender(webhook_url, payload)
         else:
-            conn_cls = (http.client.HTTPSConnection
-                        if parsed.scheme == "https"
-                        else http.client.HTTPConnection)
-            conn = conn_cls(parsed.hostname, parsed.port, timeout=15)
+            # SSRF policy + DNS pinning on the real outbound
+            # connection (spec 21): resolve/validate once, connect
+            # only to a validated IP, never re-resolve, never follow
+            # redirects.  Plain HTTP stays limited to loopback.
+            from .ssrf import ResponseTooLargeError, pinned_fetch
+            loopback = parsed.hostname in ("127.0.0.1", "localhost")
             try:
-                conn.request("POST", parsed.path or "/",
-                             body=json.dumps(payload).encode(),
-                             headers={"Content-Type": "application/json"})
-                resp = conn.getresponse()
-                resp.read(65536)
+                resp = pinned_fetch(
+                    webhook_url, method="POST",
+                    headers={"Content-Type": "application/json"},
+                    body=json.dumps(payload).encode(),
+                    timeout=15, max_response_bytes=65536,
+                    allowed_schemes=("https", "http") if loopback
+                    else ("https",),
+                    allow_private=loopback,
+                    resolver=webhook_resolver,
+                    connector=webhook_connector)
                 result["webhook"] = resp.status
-            finally:
-                conn.close()
+            except ResponseTooLargeError as exc:
+                # Body is discarded either way; keep reporting the
+                # status as the pre-pinning code did after a capped
+                # read.
+                result["webhook"] = exc.status
         if result["webhook"] is None:
             result["webhook"] = "sent"
     if email_to and smtp_host:

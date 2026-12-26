@@ -19,6 +19,7 @@ before anything leaves the machine.
 """
 from __future__ import annotations
 
+import http.client
 import json
 import os
 import re
@@ -61,7 +62,13 @@ def _scrub(message: str, secrets: list[str]) -> str:
 
 
 class _NoRedirect(urllib.request.HTTPRedirectHandler):
-    """Never follow redirects: a redirect could bounce the key elsewhere."""
+    """Legacy redirect guard, kept for compatibility.
+
+    The real transport no longer uses urllib (it re-resolved DNS at
+    connect time); see urllib_transport / blurex.ssrf.pinned_fetch,
+    which never follows redirects either: a redirect could bounce
+    the key elsewhere.
+    """
     def redirect_request(self, *args, **kwargs):  # noqa: ANN002, ANN003
         return None
 
@@ -79,38 +86,70 @@ def validate_endpoint_url(url: str, allow_private: bool = False) -> str:
     refused here rather than failing open later.
     """
     from .ssrf import SsrfError, validate_outbound_url
+    schemes, private = _endpoint_policy(url, allow_private)
+    try:
+        return validate_outbound_url(url, allowed_schemes=schemes,
+                                     allow_private=private)
+    except SsrfError as exc:
+        raise ProviderError(str(exc)) from exc
+
+
+def _endpoint_policy(url: str,
+                     allow_private: bool) -> tuple[tuple[str, ...], bool]:
+    """(allowed schemes, allow_private) for an operator endpoint."""
     parsed = urllib.parse.urlparse(url)
-    host = (parsed.hostname or "").lower()
+    host = (parsed.hostname or "").lower().rstrip(".")
     loopback = host in ("localhost",) or host.endswith(".localhost")
     try:
         loopback = loopback or ipaddress.ip_address(host).is_loopback
     except ValueError:
         pass
     schemes = ("https", "http") if loopback else ("https",)
-    try:
-        return validate_outbound_url(
-            url, allowed_schemes=schemes,
-            allow_private=allow_private or loopback)
-    except SsrfError as exc:
-        raise ProviderError(str(exc)) from exc
+    return schemes, allow_private or loopback
 
 
 def urllib_transport(method: str, url: str, headers: dict[str, str],
-                     body: dict[str, Any] | None, timeout: float) -> dict[str, Any]:
-    validate_endpoint_url(
-        url, allow_private=os.environ.get("BLUREX_ALLOW_PRIVATE_ENDPOINT") == "1")
+                     body: dict[str, Any] | None, timeout: float, *,
+                     resolver: Any = None, connector: Any = None,
+                     ssl_context: Any = None) -> dict[str, Any]:
+    """Provider transport over a DNS-pinned connection.
+
+    Name kept for compatibility; urllib is no longer used because it
+    resolved the hostname again at connect time, reopening the
+    DNS-rebinding gap between validation and connection.  The
+    pinned fetch resolves once, validates every address, connects
+    only to a validated IP, and keeps the original hostname for the
+    Host header, TLS SNI and certificate verification.  Redirects
+    are not followed (a 3xx surfaces as HTTPError, as before), the
+    response is capped, and resolver/connector are injectable for
+    tests.
+    """
+    import io
+
+    from .ssrf import ResponseTooLargeError, SsrfError, pinned_fetch
+    allow_private = os.environ.get("BLUREX_ALLOW_PRIVATE_ENDPOINT") == "1"
+    schemes, private = _endpoint_policy(url, allow_private)
     data = json.dumps(body).encode("utf-8") if body is not None else None
-    request = urllib.request.Request(url, data=data, method=method)
-    for key, value in headers.items():
-        request.add_header(key, value)
+    send_headers = dict(headers)
     if data is not None:
-        request.add_header("Content-Type", "application/json")
-    opener = urllib.request.build_opener(_NoRedirect)
-    with opener.open(request, timeout=timeout) as response:
-        raw = response.read(_MAX_RESPONSE + 1)
-        if len(raw) > _MAX_RESPONSE:
-            raise ProviderError("endpoint response too large")
-        return json.loads(raw.decode("utf-8"))
+        send_headers["Content-Type"] = "application/json"
+    try:
+        response = pinned_fetch(
+            url, method=method, headers=send_headers, body=data,
+            timeout=timeout, max_response_bytes=_MAX_RESPONSE,
+            allowed_schemes=schemes, allow_private=private,
+            resolver=resolver, connector=connector,
+            ssl_context=ssl_context)
+    except ResponseTooLargeError:
+        raise ProviderError("endpoint response too large") from None
+    except SsrfError as exc:
+        raise ProviderError(str(exc)) from exc
+    if response.status >= 300:  # urllib raised HTTPError here too
+        raise urllib.error.HTTPError(
+            url, response.status,
+            http.client.responses.get(response.status, "error"),
+            dict(response.headers), io.BytesIO(response.body))
+    return json.loads(response.body.decode("utf-8"))
 
 
 @dataclass

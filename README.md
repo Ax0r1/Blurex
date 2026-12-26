@@ -6,7 +6,7 @@
 
 <p align="center">
   <a href="https://github.com/Ax0r1/Blurex/actions/workflows/ci.yml"><img src="https://github.com/Ax0r1/Blurex/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <a href="https://github.com/Ax0r1/Blurex/actions/workflows/ci.yml"><img src="https://img.shields.io/badge/tests-243%20passing-brightgreen" alt="243 tests passing"></a>
+  <a href="https://github.com/Ax0r1/Blurex/actions/workflows/ci.yml"><img src="https://img.shields.io/badge/tests-340%20passing-brightgreen" alt="340 tests passing"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT License"></a>
   <img src="https://img.shields.io/badge/python-3.11%2B-blue" alt="Python 3.11+">
   <img src="https://img.shields.io/badge/defender%20agents-33-0a66c2" alt="33 defender agents">
@@ -52,7 +52,7 @@ git clone https://github.com/Ax0r1/Blurex.git
 cd Blurex
 PYTHONPATH=src python3 -m blurex agents            # list the 33 agents (no key needed)
 PYTHONPATH=src python3 -m blurex models            # BYOK provider status (no key needed)
-PYTHONPATH=src python3 -m unittest discover -s tests   # 243 tests (no key needed)
+PYTHONPATH=src python3 -m unittest discover -s tests   # 340 tests (no key needed)
 ```
 
 The WAF's deterministic core protects **without any model endpoint**:
@@ -220,7 +220,7 @@ src/blurex/
     network.py       agents 19-27
     response.py      agents 28-33
 docs/index.html      bilingual SOC console (static, responsive)
-tests/               243 unittest cases
+tests/               340 unittest cases
 examples/            sample context JSON
 ```
 
@@ -277,7 +277,10 @@ itself — innocents behind the same proxy or VPN exit are unaffected by
 another client's ban. Sequential ID enumeration across rotating exits
 is correlated as one campaign even when user-agent/language rotate per
 exit. IP-only bans expire after one hour (shared VPN/proxy exits);
-fingerprint/account bans are permanent.
+verified fingerprint/account/session bans are permanent. Account,
+session and device identity are accepted only from a trusted
+authentication layer in code; client-supplied `x-blurex-*` identity
+headers are stripped and can never ban or impersonate another user.
 
 **Anti-jailbreak and bans.** Jailbreak / prompt-injection attempts
 against Blurex or its models (English and Arabic patterns, normalised
@@ -286,8 +289,9 @@ banned immediately; other attack classes ban after repeated strikes.
 Bans are identity-separated: a fingerprint ban matches only that fingerprint, an account ban only that account, an IP ban only that IP — shared-exit innocents are not punished for another identity. Honest
 limit: a **MAC address is not visible over the internet** — it never
 leaves the local network segment — so MAC is recorded only when Blurex
-runs inside the owner's LAN and the owner supplies it; on the web, IP +
-fingerprint + account is the identity. The owner can never be locked
+runs inside the owner's LAN and the owner supplies it; on the web, identity is the validated client IP plus only
+verified account/session/device identifiers supplied by trusted
+code, each kept separate with provenance and confidence. The owner can never be locked
 out: `BLUREX_OWNER_IPS` are allowlisted and never banned, and
 `blurex bans list|unban` requires the owner token
 (`BLUREX_OWNER_TOKEN`).
@@ -435,11 +439,14 @@ passed while exposed points returned 404.
   HTTP stack, not a mature production parser; production use wants a
   hardened proxy (Nginx/HAProxy/Envoy, ideally Coraza/CRS) and TLS
   termination in front of it, log shipping, and load testing. Body
-  inspection covers the first 64KB; see the gap analysis.
+  inspection covers the first 256 KiB by default with an honest
+  coverage record; archive uploads are scanned in isolation within
+  limits and uninspected content is never reported as inspected.
+  See the gap analysis.
 - No live threat-intel feed is connected yet.
 - Threat-intel correlation needs an operator-supplied IOC feed
   (`metadata.ioc_feed`); without one it reports `UNCONFIGURED`.
-- Heuristic detection is tested on the bundled suite (243 tests), not on
+- Heuristic detection is tested on the bundled suite (340 tests), not on
   real-world traffic; no accuracy claim is made beyond those tests.
 - Model reasoning is verified against fake transports in tests, not
   against live provider endpoints; it activates only with the
