@@ -207,8 +207,15 @@ src/blurex/
   geofence.py        country fence + VPN/proxy unmasking (owner feed)
   waf.py             web shield: reverse proxy / WAF in front of a site
   policy.py          operating modes + traceable rule registry
-  ssrf.py            outbound-destination (SSRF) policy
-  authz.py           independent AI tool authorization
+  ssrf.py            outbound-destination (SSRF) policy, pinned-IP connect
+  authz.py           independent AI tool authorization (deny-by-default)
+  correlation.py     multi-agent campaign correlation graph
+  agent_identity.py  signed agent identity + provenance, revocation
+  file_scan.py       isolated multipart/archive scanning pipeline
+  observability.py   structured JSON logs, Prometheus metrics, health
+  privacy.py         data minimisation, redaction, retention
+  rule_lifecycle.py  rule approval lifecycle with regression gate
+  threat_intel.py    offline STIX 2.1 indicators (advisory only)
   artex_counter.py   ARTEX footprint detection -> counter-agent map
   audit.py           owner-site hardening audit + virtual patching
   blueteam.py        senior blue team (manager + 11 specialists)
@@ -355,9 +362,10 @@ ARTEX do not prove ARTEX.
 **For users, companies and governments (BYOK):** Blurex ships with no
 key. Each operator sets their own key/endpoint in environment
 variables (see BYOK above), validates with
-`python3 -m blurex models --discover`, then runs `analyze`, `battle`
-or `waf`. Without a validated endpoint Blurex fails closed and issues
-no verdict — by design, so no deployment silently runs unreasoned.
+`python3 -m blurex models --discover`, then runs `analyze` or `battle`.
+Analysis commands refuse without a validated endpoint and issue no
+verdict; the WAF's deterministic core is independent of any model and
+protects with no endpoint at all.
 
 ## Owner-site audit (find your own weaknesses first)
 
@@ -431,6 +439,24 @@ were kept after dedupe (23 findings total, 9 immediate, posture
 genuinely missing HSTS header (posture 91/100, 0 false weaknesses);
 with the plan's virtual patches live, 30/30 legitimate visitors
 passed while exposed points returned 404.
+
+## Current engineering status (340 tests)
+
+The deterministic core, P0 hardening and P1 platform work are in:
+strict HTTP framing rejection, bounded multipart and archive scanning
+with honest inspection coverage, hardened deployment artifacts
+(Docker, Compose, Kubernetes, Nginx + Coraza/CRS reference), campaign
+correlation, signed agent identity and provenance, deny-by-default
+tool authorization, structured logging and metrics, offline STIX
+threat intel, rule lifecycle with human approval, privacy/retention
+controls, fuzz/property tests, a CycloneDX SBOM, measured benchmarks
+and a lab detection-quality report. Seven security fixes are also in:
+verified-only identity headers, bounded campaign memory, validated
+trusted-proxy client IP forwarding, SSRF/DNS-rebinding pinned-IP
+connections, strict parser framing, body/multipart inspection
+coverage, and BanStore/strike expiration lifecycle. Per-feature
+honest status lives in `docs/IMPLEMENTATION_STATUS.md`; nothing here
+is independently audited or production-validated.
 
 ## Status and limits (honest)
 
@@ -529,16 +555,16 @@ passed while exposed points returned 404.
 المشغّل فعلاً ويرتّبها بنفسه لأغراض الدفاع.
 
 الحالة: منشور في https://github.com/Ax0r1/Blurex برخصة MIT. الوكلاء
-يحللون الأدلة المقدمة، ولا ادعاء دقة خارج الاختبارات المرفقة (١٢٣
+يحللون الأدلة المقدمة، ولا ادعاء دقة خارج الاختبارات المرفقة (٣٤٠
 اختباراً). استدلال النماذج يعمل بمفتاح المشغّل نفسه فقط.
 
-## النسخة المُحصّنة (إغلاق آمن، درع ويب، ضد كسر القيود)
+## النسخة المُحصّنة (نواة حتمية، درع ويب، ضد كسر القيود)
 
-**يعمل بنقطة نموذج فقط، ويُغلق بأمان.** لا يعمل Blurex إلا بنقطة نموذج
-صالحة: تتحقق أوامر التحليل والمعركة ودرع الويب أولاً من أن النقطة
-المُهيأة ترد فعلاً على اكتشاف النماذج؛ بلا مفتاح أو نقطة، أو مع نقطة لا
-تستجيب، يرفض Blurex برسالة واضحة ولا يصدر **أي حكم**. لا يوجد وضع بلا
-نموذج.
+**نواة حتمية، والنموذج اختياري.** درع الويب `blurex waf` يحمي دون أي
+نقطة نموذج ودون مفتاح، ولا يعطّله فشل أي مزوّد نماذج. أوامر التحليل
+والمعركة والتدقيق والفريق الأزرق تتحقق من نقطة نموذج المشغّل وترفض —
+دون إصدار أي حكم — إذا غابت. أوضاع التشغيل: مراقبة وكشف دون حظر،
+وإنفاذ مضبوط يحظر القواعد الموثّقة عالية الثقة فقط، وإنفاذ كامل.
 
 **حماية موقع.** يعمل `blurex waf` كبروكسي عكسي دفاعي / جدار حماية تطبيقات
 ويب أمام الموقع: يفحص كل طلب (قائمة الحظر، حد المعدل، اجتياز المسارات،
@@ -555,8 +581,11 @@ passed while exposed points returned 404.
 
 **ضد كسر القيود والحظر.** محاولات كسر القيود أو حقن الأوامر ضد Blurex أو
 نماذجه (بالإنجليزية والعربية) تُرفض ويُحظر صاحبها فوراً؛ وبقية الهجمات
-تُحظر بعد ضربات متكررة. الحظر بمفتاح **IP + بصمة الجهاز/الجلسة +
-الحساب**. حد صادق: **عنوان MAC غير مرئي عبر الإنترنت** لأنه لا يغادر
+تُحظر بعد ضربات متكررة. الحظر مفصول الهوية: حظر البصمة يطابق تلك
+البصمة فقط، وحظر الحساب ذلك الحساب فقط، وحظر IP ذلك العنوان فقط، فلا
+يُعاقَب بريء يشارك مخرجاً مشتركاً. هوية الحساب والجلسة والجهاز لا
+تُقبل إلا من طبقة مصادقة موثوقة في الشيفرة؛ ترويسات `x-blurex-*` التي
+يرسلها العميل تُحذف ولا يمكنها حظر مستخدم آخر أو انتحاله. حد صادق: **عنوان MAC غير مرئي عبر الإنترنت** لأنه لا يغادر
 الشبكة المحلية؛ يُسجَّل فقط داخل شبكة المالك المحلية إذا زوّده المالك.
 المالك لا يُقفل خارجاً أبداً: عناوينه في قائمة السماح ولا تُحظر، وإدارة
 الحظر تتطلب رمز المالك.
@@ -566,7 +595,7 @@ passed while exposed points returned 404.
 وترويسات الأمان والتبعيات (لا تبعيات؛ مكتبة بايثون القياسية فقط)،
 وأُصلحت النتائج وغُطّيت باختبارات. حد صادق: «خالٍ من الأخطاء ١٠٠٪» ادعاء
 لا يمكن إثباته لأي برنامج؛ الموجود هو هذا التدقيق ومجموعة الاختبارات
-(١٢٣ اختباراً).
+(٣٤٠ اختباراً).
 
 **الحصار الجغرافي وكشف VPN/البروكسي (يُفعّله المالك، مغلق افتراضياً).**
 إذا ثُبّت Blurex في بلد واحد، يمكنه خدمة ذلك البلد فقط:
@@ -644,3 +673,20 @@ ATT&CK الدفاعية. يطالب الأخصائيون بنتائج التدق
 وفي الموقع النظيف كانت نقطة الضعف المؤكدة الوحيدة غياب HSTS الحقيقي
 (الصلابة ٩١/١٠٠، صفر نقاط ضعف كاذبة)؛ ومع الترقيع الافتراضي مرّ
 ٣٠ من ٣٠ زائراً حقيقياً بينما ردّت النقاط المكشوفة 404.
+
+## الحالة الهندسية الحالية (٣٤٠ اختباراً)
+
+اكتملت النواة الحتمية وتقوية P0 وأعمال منصة P1: رفض صارم لتأطير HTTP
+الغامض، فحص محدود للملفات والأرشيفات متعددة الأجزاء مع تسجيل صادق
+لتغطية الفحص، مصنوعات نشر مُحصّنة (Docker وCompose وKubernetes ومرجع
+Nginx + Coraza/CRS)، ارتباط الحملات متعددة الوكلاء، هوية موقّعة
+للوكلاء ومصدرها، تفويض أدوات يرفض افتراضياً، سجلات منظمة ومقاييس،
+استخبارات تهديدات STIX دون اتصال، دورة حياة قواعد باعتماد بشري،
+ضوابط خصوصية واحتفاظ، اختبارات fuzz وخصائص، قائمة مكونات SBOM،
+قياسات أداء فعلية وتقرير جودة كشف مختبري. ودخلت سبعة إصلاحات أمنية:
+هوية موثّقة فقط، ذاكرة حملات محدودة، تمرير IP العميل الموثّق عبر
+البروكسي الموثوق، اتصالات SSRF مثبّتة على IP موثّق ضد إعادة ربط DNS،
+تأطير صارم للمحلّل، تغطية فحص الجسم والملفات، ودورة حياة انتهاء
+الحظر والضربات. الحالة الصادقة لكل ميزة في
+`docs/IMPLEMENTATION_STATUS.md`؛ لا شيء هنا مدقّق مستقلاً ولا مُثبت
+للإنتاج.
