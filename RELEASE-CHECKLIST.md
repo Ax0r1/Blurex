@@ -16,13 +16,20 @@ with the owner's go-ahead; CI added by the owner in the GitHub UI.
       plus a secret-scan job
 - [x] SECURITY.md and CONTRIBUTING.md (defensive-only rule)
 - [x] Full test suite green: 123 tests
+- [x] README header: Blurex vs ARTEX poster (docs/assets/blurex-vs-artex.svg),
+      CI/tests/license/Python/agents/blue-team badges, navigation links,
+      clone-based quick start with WAF, geofence, audit and blue-team commands
 
 ## Remaining (needs the owner)
 
 - [x] Owner created the GitHub repository Ax0r1/Blurex
 - [x] Owner added the CI workflow file in the GitHub UI
 - [x] First push of this tree to main
-- [ ] Repo description and topics (cybersecurity, blue-team, waf,
-      multi-agent, defensive-security)
+- [ ] Repo description (About gear): "33-agent defensive cyber shield
+      against multi-agent AI hacking frameworks"
+- [ ] Repo topics (About gear): cybersecurity, blue-team, waf,
+      multi-agent, defensive-security, ai-agents, counter-agent,
+      geofence, soc, python
+- [ ] Pin Blurex on the owner profile (Customize your pins)
 - [ ] Optional: enable GitHub Pages from docs/ for the SOC console
 - [ ] Optional: tag v1.0.0 release

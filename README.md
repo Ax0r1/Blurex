@@ -1,4 +1,29 @@
-# Blurex — 33 Defensive Agents, Counter-Agent Edition
+<p align="center">
+  <img src="docs/assets/blurex-vs-artex.svg" alt="Blurex vs ARTEX — 33 defender agents surround 16 attacker agents" width="520">
+</p>
+
+<h1 align="center">Blurex — 33 Defensive Agents, Counter-Agent Edition</h1>
+
+<p align="center">
+  <a href="https://github.com/Ax0r1/Blurex/actions/workflows/ci.yml"><img src="https://github.com/Ax0r1/Blurex/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="https://github.com/Ax0r1/Blurex/actions/workflows/ci.yml"><img src="https://img.shields.io/badge/tests-123%20passing-brightgreen" alt="123 tests passing"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT License"></a>
+  <img src="https://img.shields.io/badge/python-3.11%2B-blue" alt="Python 3.11+">
+  <img src="https://img.shields.io/badge/defender%20agents-33-0a66c2" alt="33 defender agents">
+  <img src="https://img.shields.io/badge/senior%20blue%20team-12-0a66c2" alt="12-agent senior blue team">
+  <img src="https://img.shields.io/badge/dependencies-zero-success" alt="Zero dependencies">
+</p>
+
+<p align="center">
+  <a href="#quick-start">Quick start</a> ·
+  <a href="#the-fleet">The 33 agents</a> ·
+  <a href="#counter-agent-battle-2-defenders--1-attacker">2-to-1 duel</a> ·
+  <a href="docs/COUNTER-ARTEX.md">Counter-ARTEX map</a> ·
+  <a href="#senior-blue-team-hardening-assessment-not-penetration-testing">Senior Blue Team</a> ·
+  <a href="#status-and-limits-honest">Honest limits</a> ·
+  <a href="SECURITY.md">Security</a> ·
+  <a href="CONTRIBUTING.md">Contributing</a>
+</p>
 
 **They field an agent team to attack. Blurex fields 33 agents to defend.**
 
@@ -19,7 +44,11 @@ exploits, or contacts a target. There are no offensive capabilities.
 
 ## Quick start
 
+Requirements: Python 3.11 or newer. No packages to install — Blurex runs
+on the standard library only.
+
 ```sh
+git clone https://github.com/Ax0r1/Blurex.git
 cd Blurex
 PYTHONPATH=src python3 -m blurex agents          # list the 33 agents
 PYTHONPATH=src python3 -m blurex demo hostile    # hostile scenario
@@ -35,6 +64,29 @@ PYTHONPATH=src python3 -m unittest discover -s tests   # 123 tests
 
 Open `docs/index.html` for the bilingual SOC console with a live
 in-browser evidence analyzer and the full fleet grid.
+
+Analysis commands are endpoint-only and fail closed: set your own model
+key first (environment variables only, never in code), for example
+`BLUREX_GEMINI_API_KEY`, `BLUREX_OPENAI_API_KEY` or
+`BLUREX_ANTHROPIC_API_KEY`, then verify with
+`PYTHONPATH=src python3 -m blurex models --discover`. Without a valid
+endpoint Blurex refuses and issues no verdict.
+
+Protect your own site and assess its hardening:
+
+```sh
+# Web shield (WAF) in front of your site
+PYTHONPATH=src python3 -m blurex waf --listen 127.0.0.1:8080 --upstream 127.0.0.1:8000
+
+# Country geofence: only AE visitors, foreign/VPN-bypass traffic gets a plain 404
+PYTHONPATH=src python3 -m blurex waf --allowed-countries AE --geo-db geo.csv --upstream 127.0.0.1:8000
+
+# Audit your own site's weaknesses and report them to the admin
+PYTHONPATH=src python3 -m blurex audit --upstream 127.0.0.1:8000
+
+# Senior Blue Team hardening assessment (not penetration testing)
+PYTHONPATH=src python3 -m blurex blueteam --upstream 127.0.0.1:8000 --allowed-countries AE
+```
 
 ## The fleet
 
