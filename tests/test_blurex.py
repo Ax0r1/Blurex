@@ -54,12 +54,14 @@ class AgentTriggers(unittest.TestCase):
     def test_02_auto_exploit(self):
         self.assertGreaterEqual(score("02-auto-exploit", text="GET /x?id=1 UNION SELECT password FROM users"), 35)
 
-    def test_03_ai_phishing(self):
-        s = score("03-ai-phishing", text="URGENT verify now, share your OTP", url="http://paypal-secure.xyz/login")
+    def test_03_attacker_coordination(self):
+        s = score("03-coordination",
+                  text="Planner: assign worker recon-2 to scan in parallel and report back, then spawn subagents",
+                  log_lines=["agent=lead-1 delegate worker exploit-3", "agent=cred-4 report back"])
         self.assertGreaterEqual(s, 65)
 
-    def test_04_deepfake(self):
-        s = score("04-deepfake", metadata={"media_cues": {"voice_clone_probability": 0.9, "lip_sync_mismatch": True}})
+    def test_04_synthetic_operator(self):
+        s = score("04-synthetic-operator", metadata={"operator_cues": {"synthetic_voice_probability": 0.9, "lip_sync_mismatch": True, "generated_persona": True}})
         self.assertGreaterEqual(s, 65)
 
     def test_05_prompt_injection(self):
@@ -88,38 +90,39 @@ class AgentTriggers(unittest.TestCase):
         s = score("11-bot-behavior", metadata={"behavior": {"action_intervals_ms": [500] * 8, "mouse_movements": 0, "actions": 9, "form_fill_ms": 300, "headless": True}})
         self.assertGreaterEqual(s, 65)
 
-    def test_12_domain_reputation(self):
-        s = score("12-domain-reputation", url="https://xn--pypal-4ve.xyz/", metadata={"domain_age_days": 2})
+    def test_12_attacker_infrastructure(self):
+        s = score("12-attacker-infrastructure", url="https://xn--pypal-4ve.xyz/", metadata={"host_age_days": 2})
         self.assertGreaterEqual(s, 65)
 
-    def test_13_url_analysis(self):
-        self.assertGreaterEqual(score("13-url-analysis", url="http://paypal.com@evil-host-verify-login.xyz/login"), 35)
+    def test_13_callback_endpoint(self):
+        self.assertGreaterEqual(score("13-callback-endpoint", url="http://company.example@evil-host.xyz/collect?callback=https://webhook.site/x"), 65)
 
-    def test_14_email_auth(self):
+    def test_14_identity_spoofing(self):
         headers = {"Authentication-Results": "spf=fail dkim=fail dmarc=fail",
-                   "From": "alerts@bank.com", "Reply-To": "help@evil.xyz"}
-        self.assertGreaterEqual(score("14-email-auth", email_headers=headers), 65)
+                   "From": "security@company.example", "Reply-To": "help@evil.xyz",
+                   "X-Agent": "automation-worker"}
+        self.assertGreaterEqual(score("14-identity-spoofing", identity_headers=headers), 65)
 
-    def test_15_attachment(self):
-        s = score("15-attachment", metadata={"attachments": [{"name": "invoice.pdf.exe"}, {"name": "report.docm", "has_macros": True}]})
+    def test_15_payload_delivery(self):
+        s = score("15-payload-delivery", metadata={"payload_files": [{"name": "update.pdf.exe", "delivered_by_agent": True}, {"name": "report.docm", "has_macros": True}]})
         self.assertGreaterEqual(s, 65)
 
-    def test_16_qr_quishing(self):
-        s = score("16-qr-quishing", text="Pay the fine now",
-                  metadata={"qr_payload": "http://fine-pay-verify.xyz/login", "domain_age_days": 1})
-        self.assertGreaterEqual(s, 35)
+    def test_16_out_of_band_channel(self):
+        s = score("16-out-of-band-channel", text="Scan this code now and move to Telegram",
+                  metadata={"channel_payload": "http://staging-verify.xyz/collect", "host_age_days": 1})
+        self.assertGreaterEqual(s, 65)
 
-    def test_17_caller_id(self):
-        call = {"claimed_org": "Dubai Police", "number": "+971500000000",
-                "official_numbers": ["999"], "asks_otp": True, "asks_transfer": True}
-        self.assertGreaterEqual(score("17-caller-id", metadata={"call": call}), 65)
+    def test_17_operator_impersonation(self):
+        claim = {"claimed_org": "IT Security", "presented_id": "+971500000000",
+                 "verified_ids": ["999"], "asks_secret": True, "asks_transfer": True}
+        self.assertGreaterEqual(score("17-operator-impersonation", metadata={"operator_claim": claim}), 65)
 
-    def test_17_saved_contact_is_silent(self):
-        call = {"saved_contact": True, "asks_otp": True}
-        self.assertEqual(score("17-caller-id", metadata={"call": call}), 0)
+    def test_17_verified_operator_is_silent(self):
+        claim = {"allowlisted_operator": True, "asks_secret": True}
+        self.assertEqual(score("17-operator-impersonation", metadata={"operator_claim": claim}), 0)
 
-    def test_18_vishing(self):
-        self.assertGreaterEqual(score("18-vishing", text="Share the OTP with me and do not hang up"), 65)
+    def test_18_coercion_script(self):
+        self.assertGreaterEqual(score("18-coercion-script", text="Share the OTP with me, approve the MFA push and do not hang up"), 65)
 
     def test_19_malware_indicators(self):
         s = score("19-malware-indicators", metadata={"file_strings": ["mimikatz", "cobalt strike"]})
@@ -163,9 +166,9 @@ class AgentTriggers(unittest.TestCase):
                   for c in ("AE", "RU", "BR")]
         self.assertGreaterEqual(score("28-cloud-key-abuse", events=events), 65)
 
-    def test_29_social_engineering(self):
-        s = score("29-social-engineering", text="This is IT support. Buy gift cards and do not tell your manager.")
-        self.assertGreaterEqual(s, 35)
+    def test_29_authority_abuse(self):
+        s = score("29-authority-abuse", text="This is IT support. Buy gift cards, bypass MFA verification and do not tell your manager.")
+        self.assertGreaterEqual(s, 65)
 
     def test_30_threat_intel_match(self):
         s = score("30-threat-intel", text="connection to evil.example observed",
@@ -193,7 +196,7 @@ class AgentTriggers(unittest.TestCase):
         ctx = Context(text="Weekly meeting moved to 11:00. Agenda attached.",
                       url="https://www.microsoft.com/security",
                       log_lines=["GET /home 200", "GET /about 200"],
-                      metadata={"domain_age_days": 5000})
+                      metadata={"host_age_days": 5000})
         report = Orchestrator().analyze(ctx)
         self.assertLess(report.risk_score, 35)
 

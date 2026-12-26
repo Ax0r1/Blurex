@@ -1,7 +1,7 @@
 """Core data models for Blurex.
 
 Blurex is a defensive-only multi-agent platform. Agents inspect evidence
-supplied by the operator (text, URLs, headers, logs, event records and
+supplied by the operator (text, URLs, identity headers, logs, event records and
 metadata). They never scan, exploit, or contact a target.
 """
 from __future__ import annotations
@@ -60,7 +60,7 @@ class Context:
 
     text: str = ""                       # message / transcript / page text
     url: str = ""
-    email_headers: dict[str, str] = field(default_factory=dict)
+    identity_headers: dict[str, str] = field(default_factory=dict)
     log_lines: list[str] = field(default_factory=list)
     events: list[dict[str, Any]] = field(default_factory=list)
     metadata: dict[str, Any] = field(default_factory=dict)
@@ -75,9 +75,9 @@ class Context:
             if not isinstance(value, str):
                 raise ValueError(f"{key} must be a string")
             return value[:cap]
-        headers = data.get("email_headers", {})
+        headers = data.get("identity_headers", {})
         if not isinstance(headers, dict) or len(headers) > 100:
-            raise ValueError("email_headers must be an object of <=100 entries")
+            raise ValueError("identity_headers must be an object of <=100 entries")
         logs = data.get("log_lines", [])
         if not isinstance(logs, list) or len(logs) > 10000 or \
                 not all(isinstance(x, str) for x in logs):
@@ -91,7 +91,7 @@ class Context:
             raise ValueError("metadata must be an object")
         return cls(
             text=text("text", 100000), url=text("url", 8192),
-            email_headers={str(k)[:200]: str(v)[:4096]
+            identity_headers={str(k)[:200]: str(v)[:4096]
                            for k, v in headers.items()},
             log_lines=[x[:4096] for x in logs], events=events,
             metadata=metadata)
@@ -99,5 +99,5 @@ class Context:
     def all_text(self) -> str:
         parts = [self.text, self.url]
         parts.extend(self.log_lines)
-        parts.extend(str(v) for v in self.email_headers.values())
+        parts.extend(str(v) for v in self.identity_headers.values())
         return "\n".join(p for p in parts if p)

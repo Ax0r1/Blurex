@@ -135,7 +135,7 @@ class TestAdversaryProfiling(unittest.TestCase):
         self.assertEqual(roles["recon-2"], "recon")
         self.assertEqual(roles["exploit-3"], "exploit")
         self.assertEqual(roles["cred-4"], "credential")
-        self.assertEqual(roles["social-5"], "social")
+        self.assertEqual(roles["impersonation-5"], "impersonation")
         self.assertEqual(roles["prompt-6"], "prompt_attack")
         self.assertEqual(roles["persist-7"], "persistence")
         self.assertEqual(roles["exfil-8"], "exfiltration")

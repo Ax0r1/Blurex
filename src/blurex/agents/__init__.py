@@ -1,9 +1,9 @@
-"""The Blurex fleet: 33 defensive agents."""
+"""The Blurex fleet: 33 defensive counter-agent agents."""
 from .base import Agent
 from .identity import (
-    AttachmentAgent, BotBehaviorAgent, CallerIdSpoofAgent,
-    CredentialStuffingAgent, DomainReputationAgent, EmailAuthAgent,
-    QrQuishingAgent, UrlAnalysisAgent, VishingTranscriptAgent,
+    AttackerInfrastructureAgent, BotBehaviorAgent, CallbackEndpointAgent,
+    CoercionScriptAgent, CredentialStuffingAgent, IdentitySpoofingAgent,
+    OperatorImpersonationAgent, OutOfBandChannelAgent, PayloadDeliveryAgent,
 )
 from .network import (
     AgentSkillScannerAgent, BeaconingAgent, DataExfiltrationAgent,
@@ -11,25 +11,26 @@ from .network import (
     MalwareIndicatorAgent, PrivilegeEscalationAgent, RansomwareBehaviorAgent,
 )
 from .perimeter import (
-    AiPhishingAgent, AutomatedExploitAgent, DeepfakeAgent, HoneypotAgent,
+    AttackerCoordinationAgent, AutomatedExploitAgent, HoneypotAgent,
     LogForensicsAgent, MachineScanAgent, PromptInjectionAgent,
-    SecretLeakAgent, SupplyChainAgent,
+    SecretLeakAgent, SupplyChainAgent, SyntheticOperatorAgent,
 )
 from .response import (
-    CloudKeyAbuseAgent, ResponseQuarantineAgent, RiskScoringAgent,
-    SocialEngineeringAgent, SocReportAgent, ThreatIntelAgent,
+    AuthorityAbuseAgent, CloudKeyAbuseAgent, ResponseQuarantineAgent,
+    RiskScoringAgent, SocReportAgent, ThreatIntelAgent,
 )
 
 AGENT_CLASSES: list[type[Agent]] = [
-    MachineScanAgent, AutomatedExploitAgent, AiPhishingAgent, DeepfakeAgent,
-    PromptInjectionAgent, SecretLeakAgent, SupplyChainAgent, LogForensicsAgent,
-    HoneypotAgent, CredentialStuffingAgent, BotBehaviorAgent,
-    DomainReputationAgent, UrlAnalysisAgent, EmailAuthAgent, AttachmentAgent,
-    QrQuishingAgent, CallerIdSpoofAgent, VishingTranscriptAgent,
+    MachineScanAgent, AutomatedExploitAgent, AttackerCoordinationAgent,
+    SyntheticOperatorAgent, PromptInjectionAgent, SecretLeakAgent,
+    SupplyChainAgent, LogForensicsAgent, HoneypotAgent,
+    CredentialStuffingAgent, BotBehaviorAgent, AttackerInfrastructureAgent,
+    CallbackEndpointAgent, IdentitySpoofingAgent, PayloadDeliveryAgent,
+    OutOfBandChannelAgent, OperatorImpersonationAgent, CoercionScriptAgent,
     MalwareIndicatorAgent, InternalAgentGuard, AgentSkillScannerAgent,
     DataExfiltrationAgent, DnsAnomalyAgent, BeaconingAgent,
     PrivilegeEscalationAgent, LateralMovementAgent, RansomwareBehaviorAgent,
-    CloudKeyAbuseAgent, SocialEngineeringAgent, ThreatIntelAgent,
+    CloudKeyAbuseAgent, AuthorityAbuseAgent, ThreatIntelAgent,
     RiskScoringAgent, ResponseQuarantineAgent, SocReportAgent,
 ]
 

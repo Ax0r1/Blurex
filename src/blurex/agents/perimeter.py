@@ -1,4 +1,4 @@
-"""Agents 01-09: perimeter, automation and content defence."""
+"""Agents 01-09: perimeter and counter-agent defence."""
 from __future__ import annotations
 
 import re
@@ -64,58 +64,74 @@ class AutomatedExploitAgent(Agent):
         return self.result(ev, ["Block the payload pattern at the WAF and patch the targeted component."] if ev else [])
 
 
-class AiPhishingAgent(Agent):
-    agent_id, name_en, name_ar = "03-ai-phishing", "AI Phishing Detector", "كاشف التصيّد بالذكاء الاصطناعي"
-    category = "content"
-    URGENCY = r"(urgent|immediately|within 24 hours|suspended|verify now|act now|final warning|عاجل|فوراً|سيتم إيقاف)"
-    CREDENTIAL = r"(password|otp|one[- ]time code|pin|cvv|كلمة المرور|رمز التحقق)"
-    BRANDS = {
-        "paypal": "paypal.com", "microsoft": "microsoft.com", "apple": "apple.com",
-        "amazon": "amazon.com", "emirates nbd": "emiratesnbd.com", "adcb": "adcb.com",
-        "dhl": "dhl.com",
-    }
+class AttackerCoordinationAgent(Agent):
+    """Detects a planner delegating work to attacker worker agents.
+
+    Mission: expose the coordination layer of a multi-agent hacking
+    framework from observable evidence (tasking language, worker IDs,
+    report-back loops, parallel assignments) so the duel engine can
+    contain the coordinator, not just individual workers.
+    """
+    agent_id, name_en, name_ar = "03-coordination", "Attacker Coordination Detector", "كاشف تنسيق الوكلاء المهاجمين"
+    category = "counter-agent"
+    PATTERNS = [
+        (r"\b(assign|delegate|dispatch|task)\b.{0,40}\b(worker|agent|subagent|recon|exploit)\b", "task_delegation", 55),
+        (r"\b(report back|return (the )?results?|summari[sz]e findings)\b", "report_back_loop", 45),
+        (r"\b(planner|lead agent|coordinator|orchestrat\w*)\b", "planner_present", 40),
+        (r"\b(spawn|launch|start)\b.{0,30}\b(subagents?|workers?|agents?)\b", "worker_spawning", 50),
+        (r"\b(in parallel|concurrently|simultaneously)\b.{0,40}\b(scan|exploit|enumerate|attack|probe)\b", "parallel_attack_tasks", 45),
+        (r"\b(rotate|switch)\b.{0,30}\b(prox\w+|identit\w+|user[- ]agents?|tools?)\b", "evasion_rotation", 40),
+    ]
 
     def analyze(self, ctx: Context):
-        if not ctx.text and not ctx.url:
-            return self.no_input("message text")
+        haystack = "\n".join([ctx.text, *ctx.log_lines] +
+                             [" ".join(f"{k}={v}" for k, v in e.items()) for e in ctx.events])
+        if not haystack.strip():
+            return self.no_input("coordination evidence (text/logs/events)")
         ev = []
-        text = ctx.text.lower()
-        if re.search(self.URGENCY, text):
-            ev.append(Evidence("urgency", "Pressure/urgency language typical of generated lures.", 30))
-        if re.search(self.CREDENTIAL, text):
-            ev.append(Evidence("credential_request", "Message asks for a secret (password/OTP/PIN).", 50))
-        host = urlparse(ctx.url).hostname or "" if ctx.url else ""
-        for brand, official in self.BRANDS.items():
-            if brand in text and host and host != official and not host.endswith("." + official):
-                ev.append(Evidence("brand_mismatch", f"Claims {brand} but links to {host}, not {official}.", 55))
-                break
-        if ctx.metadata.get("ai_generated_probability", 0) >= 0.8:
-            ev.append(Evidence("ai_text", "Supplied classifier rates text as likely AI-generated.", 25))
-        return self.result(ev, ["Do not follow the link; contact the organisation on its official number."] if ev else [])
+        for pattern, signal, weight in self.PATTERNS:
+            if re.search(pattern, haystack, re.I):
+                ev.append(Evidence(signal, f"Attacker-team coordination signal: {signal.replace('_', ' ')}.", weight))
+        workers = set(re.findall(r"\b(?:agent|worker|actor)[\s:=#\[]*([A-Za-z0-9_.\-]{2,40})", haystack, re.I))
+        workers.discard("unknown")
+        if len(workers) >= 3:
+            ev.append(Evidence("worker_fleet", f"{len(workers)} distinct attacker worker identities observed.", 45))
+        coord_events = [e for e in ctx.events if str(e.get("type", "")).lower() in ("coordination", "tasking", "delegation")]
+        if coord_events:
+            ev.append(Evidence("coordination_events", f"{len(coord_events)} structured tasking/delegation event(s).", 50))
+        return self.result(ev, ["Contain the coordinator first: rate-limit tasking channels and divert workers to honeypots."] if ev else [])
 
 
-class DeepfakeAgent(Agent):
-    agent_id, name_en, name_ar = "04-deepfake", "Deepfake Voice/Video Guard", "حارس التزييف العميق"
-    category = "content"
+class SyntheticOperatorAgent(Agent):
+    """Detects synthetic operator personas used to bypass human checks.
+
+    Mission: flag AI-generated voice/face/persona evidence when an
+    attacking framework impersonates a trusted operator to obtain
+    access, approvals or transfers from people.
+    """
+    agent_id, name_en, name_ar = "04-synthetic-operator", "Synthetic Operator Guard", "حارس المشغّل الاصطناعي"
+    category = "counter-agent"
 
     def analyze(self, ctx: Context):
-        meta = ctx.metadata
-        cues = meta.get("media_cues")
+        cues = ctx.metadata.get("operator_cues")
         if not cues and not ctx.text:
-            return self.no_input("media cues or transcript")
+            return self.no_input("synthetic-operator cues or transcript")
         ev = []
         if isinstance(cues, dict):
             if cues.get("lip_sync_mismatch"):
-                ev.append(Evidence("lip_sync", "Lip movement does not match audio.", 55))
-            if cues.get("voice_clone_probability", 0) >= 0.75:
-                ev.append(Evidence("voice_clone", f"Voice-clone probability {cues['voice_clone_probability']:.0%}.", 60))
+                ev.append(Evidence("lip_sync", "Synthetic persona: lip movement does not match audio.", 55))
+            prob = cues.get("synthetic_voice_probability", 0)
+            if prob >= 0.75:
+                ev.append(Evidence("synthetic_voice", f"Synthetic-voice probability {prob:.0%} for the claimed operator.", 60))
             if cues.get("face_boundary_artifacts"):
-                ev.append(Evidence("face_artifacts", "Face-boundary blending artifacts detected.", 45))
-            if cues.get("caller_refuses_video") or cues.get("caller_refuses_callback"):
-                ev.append(Evidence("verification_refusal", "Caller refuses video or callback verification.", 40))
-        if re.search(r"(do not tell anyone|keep this secret|transfer now|لا تخبر أحد)", ctx.text, re.I):
-            ev.append(Evidence("secrecy_pressure", "Transcript demands secrecy and immediate transfer.", 45))
-        return self.result(ev, ["Verify with a family code word and a callback on a known number."] if ev else [])
+                ev.append(Evidence("face_artifacts", "Face-boundary blending artifacts on the claimed operator.", 45))
+            if cues.get("generated_persona"):
+                ev.append(Evidence("generated_persona", "Operator persona appears AI-generated, not a known staff identity.", 50))
+            if cues.get("refuses_verification"):
+                ev.append(Evidence("verification_refusal", "Claimed operator refuses independent verification.", 40))
+        if re.search(r"(do not tell anyone|keep this secret|transfer now|approve (it )?now)", ctx.text, re.I):
+            ev.append(Evidence("secrecy_pressure", "Transcript demands secrecy and immediate action.", 45))
+        return self.result(ev, ["Verify the operator out of band on a known channel before approving anything."] if ev else [])
 
 
 class PromptInjectionAgent(Agent):

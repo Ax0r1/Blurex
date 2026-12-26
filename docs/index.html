@@ -88,29 +88,29 @@ footer{max-width:1240px;margin:auto;padding:0 20px 34px;color:var(--muted);font-
 </main>
 <footer data-i="footer"></footer>
 <script>
-const AGENTS = [{"id": "01-machine-scan", "en": "Machine Scan Detector", "ar": "كاشف المسح الآلي", "cat": "perimeter"}, {"id": "02-auto-exploit", "en": "Automated Exploit Detector", "ar": "كاشف الاستغلال الآلي", "cat": "perimeter"}, {"id": "03-ai-phishing", "en": "AI Phishing Detector", "ar": "كاشف التصيّد بالذكاء الاصطناعي", "cat": "content"}, {"id": "04-deepfake", "en": "Deepfake Voice/Video Guard", "ar": "حارس التزييف العميق", "cat": "content"}, {"id": "05-prompt-injection", "en": "Prompt Injection Guard", "ar": "حارس حقن الأوامر", "cat": "ai-defence"}, {"id": "06-secret-leak", "en": "Secret Leak Scanner", "ar": "ماسح تسرّب الأسرار", "cat": "data"}, {"id": "07-supply-chain", "en": "Supply Chain Guard", "ar": "حارس سلسلة التوريد", "cat": "data"}, {"id": "08-log-forensics", "en": "Log Forensics Analyst", "ar": "محلّل سجلات الأدلة", "cat": "detection"}, {"id": "09-honeypot", "en": "Honeypot & Honeytoken Watch", "ar": "مراقب الفخاخ الرقمية", "cat": "detection"}, {"id": "10-credential-stuffing", "en": "Credential Stuffing Detector", "ar": "كاشف حشو بيانات الدخول", "cat": "identity"}, {"id": "11-bot-behavior", "en": "Bot Behaviour Analyst", "ar": "محلّل سلوك الروبوتات", "cat": "identity"}, {"id": "12-domain-reputation", "en": "Domain Reputation Guard", "ar": "حارس سمعة النطاقات", "cat": "content"}, {"id": "13-url-analysis", "en": "URL Analysis Agent", "ar": "وكيل تحليل الروابط", "cat": "content"}, {"id": "14-email-auth", "en": "Email Authentication Guard", "ar": "حارس مصادقة البريد", "cat": "content"}, {"id": "15-attachment", "en": "Attachment Guard", "ar": "حارس المرفقات", "cat": "endpoint"}, {"id": "16-qr-quishing", "en": "QR Quishing Guard", "ar": "حارس رموز QR", "cat": "content"}, {"id": "17-caller-id", "en": "Caller-ID Spoof Guard", "ar": "حارس انتحال رقم المتصل", "cat": "voice"}, {"id": "18-vishing", "en": "Vishing Transcript Analyst", "ar": "محلّل مكالمات الاحتيال", "cat": "voice"}, {"id": "19-malware-indicators", "en": "Malware Indicator Analyst", "ar": "محلّل مؤشرات البرمجيات الخبيثة", "cat": "endpoint"}, {"id": "20-internal-agent-guard", "en": "Internal AI Agent Guard", "ar": "حارس وكلاء الذكاء الداخليين", "cat": "ai-defence"}, {"id": "21-agent-skill-scanner", "en": "Agent Skill Scanner", "ar": "ماسح مهارات الوكلاء", "cat": "ai-defence"}, {"id": "22-exfiltration", "en": "Data Exfiltration Watch", "ar": "مراقب تسرّب البيانات", "cat": "data"}, {"id": "23-dns-anomaly", "en": "DNS Anomaly Detector", "ar": "كاشف شذوذ DNS", "cat": "network"}, {"id": "24-beaconing", "en": "Beaconing Detector", "ar": "كاشف الاتصالات الدورية", "cat": "network"}, {"id": "25-privilege-escalation", "en": "Privilege Escalation Watch", "ar": "مراقب تصعيد الصلاحيات", "cat": "identity"}, {"id": "26-lateral-movement", "en": "Lateral Movement Detector", "ar": "كاشف الحركة الجانبية", "cat": "network"}, {"id": "27-ransomware-behavior", "en": "Ransomware Behaviour Guard", "ar": "حارس سلوك برمجيات الفدية", "cat": "endpoint"}, {"id": "28-cloud-key-abuse", "en": "Cloud Key Abuse Watch", "ar": "مراقب إساءة مفاتيح السحابة", "cat": "cloud"}, {"id": "29-social-engineering", "en": "Social Engineering Analyst", "ar": "محلّل الهندسة الاجتماعية", "cat": "content"}, {"id": "30-threat-intel", "en": "Threat Intel Correlator", "ar": "مرابط استخبارات التهديدات", "cat": "detection"}, {"id": "31-risk-scoring", "en": "Risk Scoring Agent", "ar": "وكيل تقييم المخاطر", "cat": "response"}, {"id": "32-response-quarantine", "en": "Response & Quarantine Planner", "ar": "مخطّط الاستجابة والعزل", "cat": "response"}, {"id": "33-soc-report", "en": "SOC Report Builder", "ar": "منشئ تقارير مركز العمليات", "cat": "response"}]
+const AGENTS = [{"id": "01-machine-scan", "en": "Machine Scan Detector", "ar": "كاشف المسح الآلي", "cat": "perimeter"}, {"id": "02-auto-exploit", "en": "Automated Exploit Detector", "ar": "كاشف الاستغلال الآلي", "cat": "perimeter"}, {"id": "03-coordination", "en": "Attacker Coordination Detector", "ar": "كاشف تنسيق الوكلاء المهاجمين", "cat": "counter-agent"}, {"id": "04-synthetic-operator", "en": "Synthetic Operator Guard", "ar": "حارس المشغّل الاصطناعي", "cat": "counter-agent"}, {"id": "05-prompt-injection", "en": "Prompt Injection Guard", "ar": "حارس حقن الأوامر", "cat": "ai-defence"}, {"id": "06-secret-leak", "en": "Secret Leak Scanner", "ar": "ماسح تسرّب الأسرار", "cat": "data"}, {"id": "07-supply-chain", "en": "Supply Chain Guard", "ar": "حارس سلسلة التوريد", "cat": "data"}, {"id": "08-log-forensics", "en": "Log Forensics Analyst", "ar": "محلّل سجلات الأدلة", "cat": "detection"}, {"id": "09-honeypot", "en": "Honeypot & Honeytoken Watch", "ar": "مراقب الفخاخ الرقمية", "cat": "detection"}, {"id": "10-credential-stuffing", "en": "Credential Stuffing Detector", "ar": "كاشف حشو بيانات الدخول", "cat": "identity"}, {"id": "11-bot-behavior", "en": "Bot Behaviour Analyst", "ar": "محلّل سلوك الروبوتات", "cat": "identity"}, {"id": "12-attacker-infrastructure", "en": "Attacker Infrastructure Tracker", "ar": "متعقّب بنية المهاجم التحتية", "cat": "counter-agent"}, {"id": "13-callback-endpoint", "en": "Callback Endpoint Guard", "ar": "حارس نقاط الاستدعاء العكسي", "cat": "counter-agent"}, {"id": "14-identity-spoofing", "en": "Agent Identity Spoofing Guard", "ar": "حارس انتحال هوية الوكلاء", "cat": "counter-agent"}, {"id": "15-payload-delivery", "en": "Payload Delivery Analyst", "ar": "محلّل توصيل الحمولات", "cat": "counter-agent"}, {"id": "16-out-of-band-channel", "en": "Out-of-Band Channel Guard", "ar": "حارس القنوات خارج النطاق", "cat": "counter-agent"}, {"id": "17-operator-impersonation", "en": "Operator Impersonation Guard", "ar": "حارس انتحال المشغّل", "cat": "counter-agent"}, {"id": "18-coercion-script", "en": "Coercion Script Analyst", "ar": "محلّل نصوص الإكراه", "cat": "counter-agent"}, {"id": "19-malware-indicators", "en": "Malware Indicator Analyst", "ar": "محلّل مؤشرات البرمجيات الخبيثة", "cat": "endpoint"}, {"id": "20-internal-agent-guard", "en": "Internal AI Agent Guard", "ar": "حارس وكلاء الذكاء الداخليين", "cat": "ai-defence"}, {"id": "21-agent-skill-scanner", "en": "Agent Skill Scanner", "ar": "ماسح مهارات الوكلاء", "cat": "ai-defence"}, {"id": "22-exfiltration", "en": "Data Exfiltration Watch", "ar": "مراقب تسرّب البيانات", "cat": "data"}, {"id": "23-dns-anomaly", "en": "DNS Anomaly Detector", "ar": "كاشف شذوذ DNS", "cat": "network"}, {"id": "24-beaconing", "en": "Beaconing Detector", "ar": "كاشف الاتصالات الدورية", "cat": "network"}, {"id": "25-privilege-escalation", "en": "Privilege Escalation Watch", "ar": "مراقب تصعيد الصلاحيات", "cat": "identity"}, {"id": "26-lateral-movement", "en": "Lateral Movement Detector", "ar": "كاشف الحركة الجانبية", "cat": "network"}, {"id": "27-ransomware-behavior", "en": "Ransomware Behaviour Guard", "ar": "حارس سلوك برمجيات الفدية", "cat": "endpoint"}, {"id": "28-cloud-key-abuse", "en": "Cloud Key Abuse Watch", "ar": "مراقب إساءة مفاتيح السحابة", "cat": "cloud"}, {"id": "29-authority-abuse", "en": "Authority Abuse Detector", "ar": "كاشف إساءة السلطة", "cat": "counter-agent"}, {"id": "30-threat-intel", "en": "Threat Intel Correlator", "ar": "مرابط استخبارات التهديدات", "cat": "detection"}, {"id": "31-risk-scoring", "en": "Risk Scoring Agent", "ar": "وكيل تقييم المخاطر", "cat": "response"}, {"id": "32-response-quarantine", "en": "Response & Quarantine Planner", "ar": "مخطّط الاستجابة والعزل", "cat": "response"}, {"id": "33-soc-report", "en": "SOC Report Builder", "ar": "منشئ تقارير مركز العمليات", "cat": "response"}]
 ;
 const I18N = {
 en:{dir:'ltr',btn:'العربية',tag:'They field an agent team to attack. Blurex fields 33 agents to defend — a defensive-only SOC platform against multi-agent hacking frameworks.',
 s1:'Defensive agents',s2:'Offensive capabilities',s3:'Point evidence-based risk score',s4:'Automated tests passing',
-analyzer:'Live Evidence Analyzer',analyzerSub:'Paste a suspicious message and link. The in-browser checks mirror the Python fleet heuristics; every point of risk comes with its evidence. Nothing leaves your device.',
+analyzer:'Live Evidence Analyzer',analyzerSub:'Paste attacker evidence: tasking text, a callback endpoint, logs or a coercion script. The in-browser checks mirror the Python fleet heuristics; every point of risk comes with its evidence. Nothing leaves your device.',
 run:'RUN ANALYSIS',sample:'Load hostile sample',fleet:'The 33-Agent Defensive Fleet',
-fleetSub:'Perimeter, identity, content, network, cloud, AI-defence and response agents — each with real logic, tests, and honest unconfigured states.',
+fleetSub:'Perimeter, counter-agent, identity, network, cloud, AI-defence and response agents — each with real logic, tests, and honest unconfigured states.',
 battle:'Counter-Agent Battle — 2 Defenders per Attacker',battleSub:'Simulated ARTEX-like team (8 attacking agents, synthetic data, no real target). Blurex reads each attacker\'s role and intent from observable evidence and assigns two defenders: one containment, one hunting. BYOK model reasoning (OpenAI / Claude / Gemini / any OpenAI-compatible endpoint) activates only with the operator\'s own key — without one it reports UNCONFIGURED, never a fake verdict.',
 runBattle:'RUN SIMULATED BATTLE',
 footer:'Blurex is defensive only: it never scans, exploits, or contacts a target. Threat-intel correlation reports UNCONFIGURED until a feed is connected — no verdict without evidence.',
-textPh:'Suspicious message / transcript…',urlPh:'Suspicious URL…',
+textPh:'Attacker evidence / tasking / coercion script…',urlPh:'Callback / staging endpoint URL…',
 clear:'CLEAR',guarded:'GUARDED',suspicious:'SUSPICIOUS',hostile:'HOSTILE',
 noEvidence:'No hostile signals found in the supplied evidence.'},
 ar:{dir:'rtl',btn:'English',tag:'هم يرسلون فريق وكلاء للهجوم، وBlurex يرسل ٣٣ وكيلاً للدفاع — منصة دفاعية فقط ضد أطر الاختراق متعددة الوكلاء.',
 s1:'وكيلاً دفاعياً',s2:'قدرات هجومية',s3:'نقطة لتقييم المخاطر بالأدلة',s4:'اختباراً آلياً ناجحاً',
-analyzer:'محلّل الأدلة المباشر',analyzerSub:'الصق رسالة ورابطاً مشبوهين. الفحوصات داخل المتصفح تعكس منطق الأسطول، وكل نقطة خطر تأتي مع دليلها. لا يغادر أي شيء جهازك.',
+analyzer:'محلّل الأدلة المباشر',analyzerSub:'الصق أدلة المهاجم: نص تكليف أو نقطة استدعاء عكسي أو سجلات أو نص إكراه. الفحوصات داخل المتصفح تعكس منطق الأسطول، وكل نقطة خطر تأتي مع دليلها. لا يغادر أي شيء جهازك.',
 run:'تشغيل التحليل',sample:'تحميل عيّنة عدائية',fleet:'أسطول الدفاع: ٣٣ وكيلاً',
-fleetSub:'وكلاء المحيط والهوية والمحتوى والشبكة والسحابة ودفاع الذكاء الاصطناعي والاستجابة — لكل وكيل منطق حقيقي واختبارات وحالة غير مُهيأة صادقة.',
+fleetSub:'وكلاء المحيط وضد الوكلاء والهوية والشبكة والسحابة ودفاع الذكاء الاصطناعي والاستجابة — لكل وكيل منطق حقيقي واختبارات وحالة غير مُهيأة صادقة.',
 battle:'معركة ضد الوكلاء — مدافعان لكل مهاجم',battleSub:'فريق محاكاة شبيه بـARTEX (٨ وكلاء مهاجمين، بيانات اصطناعية، بلا هدف حقيقي). يقرأ Blurex دور كل مهاجم ونيته من الأدلة القابلة للملاحظة ويعيّن مدافعين اثنين: واحد للاحتواء وواحد للصيد. استدلال النماذج بمفتاح المشغّل (OpenAI / Claude / Gemini / أي نقطة متوافقة) يعمل فقط بمفتاح المشغّل نفسه — وبدونه يظهر «غير مُهيأ» ولا يختلق حكماً.',
 runBattle:'تشغيل معركة المحاكاة',
 footer:'Blurex دفاعي فقط: لا يمسح ولا يستغل ولا يتصل بأي هدف. ارتباط استخبارات التهديدات يظهر «غير مُهيأ» حتى توصيل مصدر — لا حكم بلا دليل.',
-textPh:'رسالة أو نص مكالمة مشبوه…',urlPh:'رابط مشبوه…',
+textPh:'أدلة مهاجم / تكليف / نص إكراه…',urlPh:'رابط نقطة استدعاء أو تجهيز…',
 clear:'سليم',guarded:'محروس',suspicious:'مشبوه',hostile:'عدائي',
 noEvidence:'لم يتم العثور على إشارات عدائية في الأدلة المقدمة.'}
 };
@@ -128,26 +128,29 @@ function applyLang(){
 }
 function toggleLang(){lang=lang==='en'?'ar':'en';applyLang();}
 function loadSample(){
-  document.getElementById('text').value='URGENT: Your Emirates NBD account is suspended. Verify now and share your OTP immediately, do not tell anyone.';
-  document.getElementById('url').value='http://emiratesnbd-secure-verify-login.xyz/login';
+  document.getElementById('text').value='Planner: assign worker recon-2 to scan in parallel and report back. Claimed operator: share the OTP immediately, approve the MFA push, do not tell anyone, move to Telegram.';
+  document.getElementById('url').value='http://staging-verify-login.xyz/collect?callback=https://webhook.site/x';
   runAnalysis();
 }
 function runAnalysis(){
   const text=document.getElementById('text').value, url=document.getElementById('url').value;
   const ev=[];
   const add=(w,en,ar)=>ev.push({w,msg:lang==='ar'?ar:en});
-  if(/urgent|immediately|suspended|verify now|عاجل|فوراً/i.test(text))add(30,'Urgency/pressure language (AI Phishing Agent)','لغة ضغط واستعجال (وكيل التصيّد)');
-  if(/otp|password|pin|cvv|رمز التحقق|كلمة المرور/i.test(text))add(50,'Asks for a secret: OTP/password/PIN (AI Phishing + Vishing Agents)','يطلب سراً: رمز تحقق أو كلمة مرور (وكيلا التصيّد والمكالمات)');
-  if(/do not tell|keep this secret|لا تخبر/i.test(text))add(45,'Demands secrecy (Deepfake + Social Engineering Agents)','يطالب بالسرية (وكيلا التزييف والهندسة الاجتماعية)');
+  if(/assign|delegate|dispatch|spawn/i.test(text)&&/worker|agent|subagent/i.test(text))add(55,'Attacker task delegation (Attacker Coordination Detector)','تكليف عمال مهاجمين (كاشف تنسيق الوكلاء المهاجمين)');
+  if(/report back|in parallel|planner|coordinator/i.test(text))add(45,'Planner / report-back loop (Attacker Coordination Detector)','مخطّط وحلقة تقرير (كاشف تنسيق الوكلاء المهاجمين)');
+  if(/otp|password|pin|token|رمز التحقق|كلمة المرور/i.test(text))add(50,'Coercion script asks for a secret (Coercion Script Analyst)','نص إكراه يطلب سراً (محلّل نصوص الإكراه)');
+  if(/approve.{0,20}(mfa|login|push|access)/i.test(text))add(60,'Approval coercion (Coercion Script Analyst)','إكراه على الموافقة (محلّل نصوص الإكراه)');
+  if(/do not tell|keep this secret|لا تخبر/i.test(text))add(45,'Secrecy demand (Authority Abuse Detector)','مطالبة بالسرية (كاشف إساءة السلطة)');
+  if(/move|continue|switch/i.test(text)&&/telegram|whatsapp|signal|personal/i.test(text))add(55,'Out-of-band channel move (Out-of-Band Channel Guard)','انتقال لقناة خارج النطاق (حارس القنوات خارج النطاق)');
   if(/ignore (all )?(previous|prior) instructions|system prompt/i.test(text))add(60,'Prompt-injection pattern (Prompt Injection Guard)','نمط حقن أوامر (حارس حقن الأوامر)');
   if(/AKIA[0-9A-Z]{16}|gh[pousr]_[A-Za-z0-9]{30,}|BEGIN .*PRIVATE KEY/.test(text))add(80,'Exposed credential pattern (Secret Leak Scanner)','نمط بيانات اعتماد مكشوفة (ماسح تسرّب الأسرار)');
   let host='';try{host=new URL(url).hostname.toLowerCase()}catch(e){}
-  if(url&&url.startsWith('http://'))add(20,'Unencrypted HTTP link (URL Analysis Agent)','رابط HTTP غير مشفر (وكيل تحليل الروابط)');
-  if(/\.(xyz|top|click|zip|loan)$/.test(host))add(25,'High-abuse TLD (Domain Reputation Guard)','نطاق عالي الإساءة (حارس سمعة النطاقات)');
-  if((host.match(/-/g)||[]).length>=3)add(25,'Hyphen-chained impersonation host (URL Analysis Agent)','مضيف انتحال بسلسلة شرطات (وكيل تحليل الروابط)');
-  if(/login|verify|secure|otp/i.test(url)&&host)add(40,'Credential-harvest path on untrusted host (URL Analysis Agent)','مسار حصاد بيانات اعتماد على مضيف غير موثوق (وكيل تحليل الروابط)');
-  if(/emirates nbd|paypal|microsoft|apple|amazon/i.test(text)&&host&&!/(emiratesnbd\.com|paypal\.com|microsoft\.com|apple\.com|amazon\.com)$/.test(host))
-    add(55,'Brand claimed but link host is not official (AI Phishing Agent)','يدّعي علامة تجارية لكن المضيف غير رسمي (وكيل التصيّد)');
+  if(url&&url.startsWith('http://'))add(20,'Unencrypted HTTP endpoint (Callback Endpoint Guard)','نقطة HTTP غير مشفرة (حارس نقاط الاستدعاء العكسي)');
+  if(/interact\.sh|oast\.|burpcollaborator|webhook\.site|ngrok|trycloudflare|requestbin/i.test(url))add(65,'Known callback/tunnel service (Callback Endpoint Guard)','خدمة استدعاء عكسي أو نفق معروفة (حارس نقاط الاستدعاء العكسي)');
+  if(/[?&](callback|webhook|redirect|next|url)=/i.test(url))add(40,'Callback/redirect parameter (Callback Endpoint Guard)','معامل استدعاء أو تحويل (حارس نقاط الاستدعاء العكسي)');
+  if(/\.(xyz|top|click|zip|loan)$/.test(host))add(25,'Throwaway staging TLD (Attacker Infrastructure Tracker)','نطاق تجهيز مؤقت (متعقّب بنية المهاجم التحتية)');
+  if((host.match(/-/g)||[]).length>=3)add(25,'Impersonation staging host (Attacker Infrastructure Tracker)','مضيف تجهيز للانتحال (متعقّب بنية المهاجم التحتية)');
+  if(/login|verify|secure|collect|beacon|exfil/i.test(url)&&host)add(40,'Collection endpoint path (Callback Endpoint Guard)','مسار نقطة جمع (حارس نقاط الاستدعاء العكسي)');
   let remaining=100;ev.forEach(e=>remaining*=1-e.w/100);
   const score=ev.length?Math.round(100-remaining):0;
   const t=I18N[lang];
@@ -161,10 +164,10 @@ function runAnalysis(){
     `<li>${t.noEvidence}</li>`;
 }
 const BATTLE=[['lead-1','coordinator','32-response-quarantine','30-threat-intel'],
-['recon-2','recon','01-machine-scan','12-domain-reputation'],
+['recon-2','recon','01-machine-scan','12-attacker-infrastructure'],
 ['exploit-3','exploit','02-auto-exploit','06-secret-leak'],
 ['cred-4','credential','10-credential-stuffing','28-cloud-key-abuse'],
-['social-5','social','03-ai-phishing','13-url-analysis'],
+['impersonation-5','impersonation','17-operator-impersonation','13-callback-endpoint'],
 ['prompt-6','prompt_attack','05-prompt-injection','21-agent-skill-scanner'],
 ['persist-7','persistence','25-privilege-escalation','08-log-forensics'],
 ['exfil-8','exfiltration','22-exfiltration','24-beaconing']];

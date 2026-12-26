@@ -27,11 +27,11 @@ from .models import Context
 # Which defenders contain (take away manoeuvre) and which hunt (analyse)
 # each attacker role. IDs refer to the 33-agent fleet.
 CONTAINMENT: dict[str, list[str]] = {
-    "coordinator": ["32-response-quarantine", "09-honeypot", "20-internal-agent-guard"],
+    "coordinator": ["03-coordination", "32-response-quarantine", "09-honeypot"],
     "recon": ["01-machine-scan", "09-honeypot", "11-bot-behavior"],
     "exploit": ["02-auto-exploit", "32-response-quarantine", "19-malware-indicators"],
     "credential": ["10-credential-stuffing", "28-cloud-key-abuse", "32-response-quarantine"],
-    "social": ["03-ai-phishing", "29-social-engineering", "18-vishing"],
+    "impersonation": ["17-operator-impersonation", "29-authority-abuse", "18-coercion-script"],
     "prompt_attack": ["05-prompt-injection", "21-agent-skill-scanner", "20-internal-agent-guard"],
     "persistence": ["25-privilege-escalation", "19-malware-indicators", "32-response-quarantine"],
     "lateral": ["26-lateral-movement", "32-response-quarantine", "25-privilege-escalation"],
@@ -41,10 +41,10 @@ CONTAINMENT: dict[str, list[str]] = {
 }
 HUNTING: dict[str, list[str]] = {
     "coordinator": ["08-log-forensics", "30-threat-intel", "33-soc-report"],
-    "recon": ["08-log-forensics", "12-domain-reputation", "30-threat-intel"],
+    "recon": ["08-log-forensics", "12-attacker-infrastructure", "30-threat-intel"],
     "exploit": ["08-log-forensics", "06-secret-leak", "30-threat-intel"],
     "credential": ["08-log-forensics", "06-secret-leak", "28-cloud-key-abuse"],
-    "social": ["13-url-analysis", "14-email-auth", "04-deepfake"],
+    "impersonation": ["13-callback-endpoint", "14-identity-spoofing", "04-synthetic-operator"],
     "prompt_attack": ["21-agent-skill-scanner", "20-internal-agent-guard", "08-log-forensics"],
     "persistence": ["08-log-forensics", "19-malware-indicators", "30-threat-intel"],
     "lateral": ["08-log-forensics", "24-beaconing", "30-threat-intel"],
@@ -71,9 +71,9 @@ ACTIONS: dict[str, list[tuple[str, bool, str]]] = {
         ("Force MFA step-up and lock sprayed accounts", True, "stolen passwords become useless"),
         ("Revoke active session tokens for targeted users", False, "existing sessions die"),
     ],
-    "social": [
-        ("Block impersonation domain/number in mail and voice gateways", True, "lures stop arriving"),
-        ("Warn targeted staff with the exact lure pattern", True, "victims recognise the trick"),
+    "impersonation": [
+        ("Block impersonation infrastructure and forged identities at the gateways", True, "impersonation stops arriving"),
+        ("Warn targeted staff with the exact coercion pattern", True, "targets recognise the trick"),
     ],
     "prompt_attack": [
         ("Strip injected instructions at the agent gateway", True, "cannot hijack internal agents"),

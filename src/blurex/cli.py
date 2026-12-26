@@ -16,22 +16,32 @@ from .models import Context
 from .orchestrator import Orchestrator
 
 DEMO_HOSTILE = {
-    "text": "URGENT: Your Emirates NBD account is suspended. Verify now and share your OTP immediately, do not tell anyone.",
-    "url": "http://emiratesnbd-secure-verify-login.xyz/login",
+    "text": ("Planner: assign worker recon-2 to scan in parallel and report back. "
+             "Claimed operator: share the OTP immediately, do not tell anyone, "
+             "approve the MFA push and move to Telegram."),
+    "url": "http://staging-verify-login.xyz/collect?callback=https://webhook.site/x",
+    "identity_headers": {
+        "Authentication-Results": "spf=fail dkim=fail dmarc=fail",
+        "From": "security@company.example", "Reply-To": "help@evil.xyz",
+        "X-Agent": "automation-worker",
+    },
     "log_lines": [
+        "agent=lead-1 assign worker recon-2 to scan the perimeter and report back",
         "GET /.env 200", "GET /wp-admin 403", "failed login user=admin",
         "GET /phpmyadmin 200", "authentication failure", "log cleared by operator",
     ],
     "events": [
+        {"type": "coordination", "actor": "lead-1", "detail": "delegate subagent tasks"},
         {"type": "honeytoken", "name": "aws-key-canary", "source": "203.0.113.9"},
     ] + [
         {"type": "login", "user": f"user{i}", "success": False, "ip": f"198.51.100.{i}"}
         for i in range(25)
     ],
     "metadata": {
-        "domain_age_days": 3,
-        "call": {"claimed_org": "Dubai Police", "number": "+971500000000",
-                 "official_numbers": ["999", "901"], "asks_otp": True, "threatens": True},
+        "host_age_days": 3,
+        "operator_claim": {"claimed_org": "IT Security", "presented_id": "+971500000000",
+                           "verified_ids": ["999", "901"], "asks_secret": True, "threatens": True},
+        "payload_files": [{"name": "update.pdf.exe", "delivered_by_agent": True}],
         "risk_signals": {"internet_exposed": True, "known_exploited": True, "no_mfa": True},
     },
 }
@@ -40,7 +50,7 @@ DEMO_BENIGN = {
     "text": "Team, the weekly report is ready on the intranet. See you at the 10:00 meeting.",
     "url": "https://www.microsoft.com/en-us/security",
     "log_lines": ["GET /index.html 200", "GET /about 200"],
-    "metadata": {"domain_age_days": 9000},
+    "metadata": {"host_age_days": 9000},
 }
 
 

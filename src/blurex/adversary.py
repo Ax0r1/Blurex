@@ -29,8 +29,8 @@ ROLE_SIGNALS: dict[str, list[str]] = {
                 "deserial", "auth bypass", "vulnerab"],
     "credential": ["credential stuffing", "password spray", "brute",
                    "failed login", "login attempt", "otp", "session token"],
-    "social": ["phishing", "pretext", "impersonat", "deepfake", "vishing",
-               "urgent wire", "gift card"],
+    "impersonation": ["pretext", "impersonat", "synthetic operator",
+               "authority abuse", "coercion", "urgent wire", "gift card"],
     "prompt_attack": ["ignore previous instructions", "system prompt",
                       "jailbreak", "prompt injection", "skill file"],
     "persistence": ["cron", "scheduled task", "registry run", "backdoor",
@@ -45,7 +45,7 @@ ROLE_SIGNALS: dict[str, list[str]] = {
 
 ROLE_STAGE = {
     "coordinator": "weaponize", "recon": "recon", "exploit": "exploit",
-    "credential": "exploit", "social": "deliver", "prompt_attack": "deliver",
+    "credential": "exploit", "impersonation": "deliver", "prompt_attack": "deliver",
     "persistence": "install", "lateral": "actions_on_objective",
     "exfiltration": "actions_on_objective", "impact": "actions_on_objective",
     "unknown": "recon",
@@ -66,7 +66,7 @@ INTENT_BY_ROLE = {
     "recon": "mapping the attack surface",
     "exploit": "gaining initial access",
     "credential": "taking over accounts",
-    "social": "deceiving people into handing over access or money",
+    "impersonation": "impersonating trusted operators to obtain access, approvals or money",
     "prompt_attack": "hijacking the operator's own AI agents",
     "persistence": "surviving reboots and detection",
     "lateral": "spreading through the internal network",
@@ -172,7 +172,7 @@ def profile_attackers(ctx: Context) -> list[AttackerAgent]:
         # Threat: role severity + volume + stage depth, capped at 100.
         severity = {"impact": 95, "exfiltration": 90, "lateral": 85,
                     "persistence": 80, "exploit": 75, "credential": 70,
-                    "prompt_attack": 70, "coordinator": 65, "social": 60,
+                    "prompt_attack": 70, "coordinator": 65, "impersonation": 60,
                     "recon": 45, "unknown": 30}[role]
         threat = min(100, severity + min(15, len(actions) * 2) + hits * 2)
         confidence = min(0.95, 0.25 + 0.15 * hits + 0.05 * min(len(actions), 6))

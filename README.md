@@ -4,7 +4,7 @@
 
 Blurex is a defensive-only, multi-agent security platform built to counter
 multi-agent hacking frameworks. It inspects evidence an operator supplies —
-messages, URLs, email headers, logs, event records and metadata — and
+messages, URLs, identity headers, logs, event records and metadata — and
 produces an evidence-based risk score from 0 to 100. It never scans,
 exploits, or contacts a target. There are no offensive capabilities.
 
@@ -23,8 +23,8 @@ cd Blurex
 PYTHONPATH=src python3 -m blurex agents          # list the 33 agents
 PYTHONPATH=src python3 -m blurex demo hostile    # hostile scenario
 PYTHONPATH=src python3 -m blurex demo benign     # benign scenario
-PYTHONPATH=src python3 -m blurex analyze --text "URGENT verify now, share your OTP" \
-    --url "http://paypal-secure-verify.xyz/login"
+PYTHONPATH=src python3 -m blurex analyze --text "Planner: assign worker recon-2 in parallel and report back" \
+    --url "http://staging-verify-login.xyz/collect?callback=https://webhook.site/x"
 PYTHONPATH=src python3 -m blurex analyze --json-file examples/hostile.json --json
 PYTHONPATH=src python3 -m blurex battle --json-file examples/artex_simulation.json
 PYTHONPATH=src python3 -m blurex models            # BYOK provider status
@@ -41,8 +41,8 @@ in-browser evidence analyzer and the full fleet grid.
 |---|-------|----------|
 | 01 | Machine Scan Detector | perimeter |
 | 02 | Automated Exploit Detector | perimeter |
-| 03 | AI Phishing Detector | content |
-| 04 | Deepfake Voice/Video Guard | content |
+| 03 | Attacker Coordination Detector | counter-agent |
+| 04 | Synthetic Operator Guard | counter-agent |
 | 05 | Prompt Injection Guard | ai-defence |
 | 06 | Secret Leak Scanner | data |
 | 07 | Supply Chain Guard | data |
@@ -50,13 +50,13 @@ in-browser evidence analyzer and the full fleet grid.
 | 09 | Honeypot & Honeytoken Watch | detection |
 | 10 | Credential Stuffing Detector | identity |
 | 11 | Bot Behaviour Analyst | identity |
-| 12 | Domain Reputation Guard | content |
-| 13 | URL Analysis Agent | content |
-| 14 | Email Authentication Guard | content |
-| 15 | Attachment Guard | endpoint |
-| 16 | QR Quishing Guard | content |
-| 17 | Caller-ID Spoof Guard | voice |
-| 18 | Vishing Transcript Analyst | voice |
+| 12 | Attacker Infrastructure Tracker | counter-agent |
+| 13 | Callback Endpoint Guard | counter-agent |
+| 14 | Agent Identity Spoofing Guard | counter-agent |
+| 15 | Payload Delivery Analyst | counter-agent |
+| 16 | Out-of-Band Channel Guard | counter-agent |
+| 17 | Operator Impersonation Guard | counter-agent |
+| 18 | Coercion Script Analyst | counter-agent |
 | 19 | Malware Indicator Analyst | endpoint |
 | 20 | Internal AI Agent Guard | ai-defence |
 | 21 | Agent Skill Scanner | ai-defence |
@@ -67,11 +67,20 @@ in-browser evidence analyzer and the full fleet grid.
 | 26 | Lateral Movement Detector | network |
 | 27 | Ransomware Behaviour Guard | endpoint |
 | 28 | Cloud Key Abuse Watch | cloud |
-| 29 | Social Engineering Analyst | content |
+| 29 | Authority Abuse Detector | counter-agent |
 | 30 | Threat Intel Correlator | detection |
 | 31 | Risk Scoring Agent | response |
 | 32 | Response & Quarantine Planner | response |
 | 33 | SOC Report Builder | response |
+
+The counter-agent specialists (03, 04, 12–18, 29) exist for one mission:
+defeating multi-agent hacking frameworks. They expose attacker
+coordination and worker tasking, synthetic operator personas, staging
+and command-and-control infrastructure, callback/tunnel endpoints,
+forged agent identities, agent-delivered payloads, out-of-band channel
+moves, operator impersonation, coercion scripts and authority abuse —
+the human- and identity-facing moves an attacking agent team uses to
+obtain access, approvals and data.
 
 ## Counter-agent battle (2 defenders : 1 attacker)
 
@@ -81,7 +90,7 @@ Against multi-agent hacking frameworks (ARTEX-style teams), Blurex:
    logs, traffic records, tool fingerprints, action sequences, and any
    leaked attacker prompt/chat transcript the operator lawfully holds.
    It infers each agent's role (coordinator, recon, exploit, credential,
-   social, prompt-attack, persistence, lateral, exfiltration, impact),
+   impersonation, prompt-attack, persistence, lateral, exfiltration, impact),
    kill-chain stage, intent, and predicted next move. This is the honest
    meaning of "reading the attacker's brain": Blurex **never intrudes
    into attacker systems** and never contacts a target.
@@ -370,7 +379,7 @@ passed while exposed points returned 404.
 **هم يرسلون فريق وكلاء للهجوم، وBlurex يرسل ٣٣ وكيلاً للدفاع.**
 
 منصة أمنية دفاعية فقط ضد أطر الاختراق متعددة الوكلاء. تفحص الأدلة التي
-يقدمها المشغّل — الرسائل والروابط وترويسات البريد والسجلات والأحداث —
+يقدمها المشغّل — الرسائل والروابط وترويسات الهوية والسجلات والأحداث —
 وتنتج درجة خطر من ٠ إلى ١٠٠ مدعومة بالأدلة. لا تمسح ولا تستغل ولا تتصل
 بأي هدف، ولا توجد فيها أي قدرات هجومية.
 
@@ -486,6 +495,13 @@ POST دون رموز CSRF، تعداد المعرفات المتسلسلة دو�
 كاذبة)؛ ومع الترقيع الافتراضي الحي ردّت النقاط المكشوفة 404 بينما مرّ
 ٢٠ من ٢٠ طلباً حقيقياً. التدقيق يرى ما تكشفه طلبات القراءة فقط؛ ليس
 اختبار اختراق ولا يغني عن إصلاح الخادم الأصلي.
+
+
+الأخصائيون ضد الوكلاء (٠٣ و٠٤ و١٢–١٨ و٢٩) مهمتهم واحدة: هزيمة أطر
+الاختراق متعددة الوكلاء. يكشفون تنسيق المهاجمين وتكليف العمال،
+والمشغّلين الاصطناعيين، وبنية التجهيز والتحكم، ونقاط الاستدعاء العكسي
+والأنفاق، والهويات المزوّرة، والحمولات التي يسلّمها الوكلاء، والانتقال
+إلى قنوات خارج النطاق، وانتحال المشغّل، ونصوص الإكراه وإساءة السلطة.
 
 ## الفريق الأزرق الأول (تقييم تقوية، ليس اختبار اختراق)
 

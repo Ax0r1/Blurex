@@ -1,4 +1,4 @@
-"""Agents 28-33: cloud, social engineering, intel, risk and response."""
+"""Agents 28-33: cloud, authority abuse, intel, risk and response."""
 from __future__ import annotations
 
 import re
@@ -30,25 +30,33 @@ class CloudKeyAbuseAgent(Agent):
         return self.result(ev, ["Rotate the key, scope its policy, and review CloudTrail."] if ev else [])
 
 
-class SocialEngineeringAgent(Agent):
-    agent_id, name_en, name_ar = "29-social-engineering", "Social Engineering Analyst", "محلّل الهندسة الاجتماعية"
-    category = "content"
+class AuthorityAbuseAgent(Agent):
+    """Detects authority pretexts used to obtain access or approvals.
+
+    Mission: flag claimed executive/IT/security authority, urgency and
+    secrecy combinations that an attacking framework uses to make staff
+    or internal agents bypass verification.
+    """
+    agent_id, name_en, name_ar = "29-authority-abuse", "Authority Abuse Detector", "كاشف إساءة السلطة"
+    category = "counter-agent"
     PATTERNS = [
-        (r"(i'?m|this is) (from|with) (it|tech support|the bank|microsoft|security)", 35),
-        (r"(gift card|wire transfer|bitcoin|crypto).{0,30}(buy|send|pay)", 55),
-        (r"(ceo|director|manager).{0,30}(urgent|confidential|secret)", 50),
-        (r"(your account|your computer).{0,30}(hacked|infected|compromised)", 40),
-        (r"(do not|don'?t) (tell|inform|mention).{0,20}(anyone|your manager|the bank)", 50),
+        (r"(i'?m|this is) (from|with) (it|tech support|the bank|microsoft|security|the ceo'?s office)", "authority_claim", 35),
+        (r"(gift card|wire transfer|bitcoin|crypto).{0,30}(buy|send|pay)", "untraceable_payment", 55),
+        (r"(ceo|director|manager|executive).{0,30}(urgent|confidential|secret)", "executive_urgency", 50),
+        (r"(your account|your computer|the system).{0,30}(hacked|infected|compromised)", "false_compromise_claim", 40),
+        (r"(do not|don'?t) (tell|inform|mention).{0,20}(anyone|your manager|the bank|security)", "secrecy_demand", 50),
+        (r"(reset|bypass|skip).{0,25}(password|mfa|verification|approval)", "verification_bypass", 60),
+        (r"(grant|approve|give).{0,25}(admin|access|permissions?).{0,25}(now|immediately|urgent)", "urgent_access_grant", 60),
     ]
 
     def analyze(self, ctx: Context):
         if not ctx.text:
-            return self.no_input("message/transcript text")
+            return self.no_input("authority-claim text")
         ev = []
-        for pattern, weight in self.PATTERNS:
+        for pattern, signal, weight in self.PATTERNS:
             if re.search(pattern, ctx.text, re.I):
-                ev.append(Evidence("pretext_pattern", f"Pretext pattern: /{pattern[:36]}…/", weight))
-        return self.result(ev, ["Verify the requester through a known channel before acting."] if ev else [])
+                ev.append(Evidence(signal, f"Authority-abuse signal: {signal.replace('_', ' ')}.", weight))
+        return self.result(ev, ["Verify authority and the request through a known channel before acting."] if ev else [])
 
 
 class ThreatIntelAgent(Agent):
