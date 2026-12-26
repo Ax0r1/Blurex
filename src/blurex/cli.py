@@ -124,7 +124,7 @@ def main(argv: list[str] | None = None) -> int:
     p_rules.add_argument("--approve", help="Approve a proposed rule id (operator decision)")
     p_rules.add_argument("--json", action="store_true")
 
-    p_waf = sub.add_parser("waf", help="Web shield in front of your site (fail-closed)")
+    p_waf = sub.add_parser("waf", help="Web shield in front of your site (deterministic core, no LLM required)")
     p_waf.add_argument("--listen", default="127.0.0.1:8080")
     p_waf.add_argument("--upstream", required=True,
                        help="Origin host:port, e.g. 127.0.0.1:8000")
@@ -151,6 +151,11 @@ def main(argv: list[str] | None = None) -> int:
                        default="blurex-audit-report.md")
     p_waf.add_argument("--audit-webhook", default="",
                        help="Owner webhook (https) for the audit report")
+    p_waf.add_argument("--mode", default="enforcement",
+                       choices=["monitor", "detection",
+                                "controlled_enforcement", "enforcement"],
+                       help="WAF operating mode (default enforcement; "
+                            "monitor/detection never block)")
     p_waf.add_argument("--allow-vpn", action="store_true",
                        help="Geo-fence by country only; do not unmask "
                             "VPN/proxy exits")
@@ -214,9 +219,9 @@ def main(argv: list[str] | None = None) -> int:
         return 0 if removed else 1
 
     if args.command == "waf":
-        refused = _gate()
-        if refused is not None:
-            return refused
+        # Deterministic core (spec section 5): the WAF protects with
+        # no model endpoint at all. LLM analysis stays optional and
+        # advisory; its absence never disables protection.
         from .waf import Shield, serve
         listen_host, _, listen_port = args.listen.rpartition(":")
         up_host, _, up_port = args.upstream.rpartition(":")
@@ -276,10 +281,10 @@ def main(argv: list[str] | None = None) -> int:
         shield = Shield(BanStore(args.ban_file, owner_ips=owner_ips_from_env()),
                         trusted_proxies=trusted, geofence=fence,
                         virtual_patches=virtual_patches,
-                        owner_ips=owner_ips_from_env())
+                        owner_ips=owner_ips_from_env(), mode=args.mode)
         server = serve(listen_host or "127.0.0.1", int(listen_port),
                        up_host, int(up_port), shield, args.upstream_tls)
-        print(f"Blurex shield on {args.listen} -> upstream {args.upstream}",
+        print(f"Blurex shield ({args.mode}, deterministic core) on {args.listen} -> upstream {args.upstream}",
               file=sys.stderr)
         try:
             server.serve_forever()

@@ -70,40 +70,29 @@ _MAX_RESPONSE = 2_000_000
 
 
 def validate_endpoint_url(url: str, allow_private: bool = False) -> str:
-    """SSRF guard for operator endpoints.
+    """SSRF guard for operator endpoints (delegates to blurex.ssrf).
 
-    HTTPS only (plain HTTP allowed solely for loopback), no credentials
-    embedded in the URL, and private/link-local/reserved destinations are
-    refused unless the operator explicitly opts in for a local gateway
-    (BLUREX_ALLOW_PRIVATE_ENDPOINT=1).
+    HTTPS only (plain HTTP solely for loopback), no credentials in
+    URL, private/link-local/reserved/metadata destinations refused
+    unless the operator explicitly opts in for a local gateway
+    (BLUREX_ALLOW_PRIVATE_ENDPOINT=1). Unresolvable hostnames are
+    refused here rather than failing open later.
     """
+    from .ssrf import SsrfError, validate_outbound_url
     parsed = urllib.parse.urlparse(url)
-    if parsed.scheme not in ("https", "http") or not parsed.hostname:
-        raise ProviderError("endpoint URL must be https:// (http only on loopback)")
-    if parsed.username or parsed.password:
-        raise ProviderError("endpoint URL must not embed credentials")
-    host = parsed.hostname.lower()
+    host = (parsed.hostname or "").lower()
     loopback = host in ("localhost",) or host.endswith(".localhost")
     try:
-        addr = ipaddress.ip_address(host)
-        loopback = loopback or addr.is_loopback
-        if (addr.is_private or addr.is_link_local or addr.is_reserved
-                or addr.is_multicast) and not addr.is_loopback and not allow_private:
-            raise ProviderError("endpoint resolves to a private/reserved address; "
-                                "set BLUREX_ALLOW_PRIVATE_ENDPOINT=1 for a local gateway")
+        loopback = loopback or ipaddress.ip_address(host).is_loopback
     except ValueError:
-        if not loopback and not allow_private:
-            try:
-                for info in socket.getaddrinfo(host, None):
-                    ip = ipaddress.ip_address(info[4][0])
-                    if ip.is_private or ip.is_link_local or ip.is_reserved:
-                        raise ProviderError(
-                            "endpoint hostname resolves to a private/reserved address")
-            except (socket.gaierror, ValueError):
-                pass  # DNS failure surfaces as a request error later
-    if parsed.scheme == "http" and not loopback:
-        raise ProviderError("plain-http endpoint refused outside loopback")
-    return url
+        pass
+    schemes = ("https", "http") if loopback else ("https",)
+    try:
+        return validate_outbound_url(
+            url, allowed_schemes=schemes,
+            allow_private=allow_private or loopback)
+    except SsrfError as exc:
+        raise ProviderError(str(exc)) from exc
 
 
 def urllib_transport(method: str, url: str, headers: dict[str, str],

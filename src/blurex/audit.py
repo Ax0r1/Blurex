@@ -578,6 +578,11 @@ def notify(findings: list[Finding], site: str,
         if parsed.scheme != "https" and parsed.hostname not in (
                 "127.0.0.1", "localhost"):
             raise ValueError("webhook must be https (or localhost for tests)")
+        if sender is None and parsed.scheme == "https":
+            # SSRF policy on the real outbound connection (spec 21):
+            # private/reserved/metadata destinations are refused.
+            from .ssrf import validate_outbound_url
+            validate_outbound_url(webhook_url)
         if sender is not None:
             sender(webhook_url, payload)
         else:

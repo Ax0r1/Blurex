@@ -6,7 +6,7 @@
 
 <p align="center">
   <a href="https://github.com/Ax0r1/Blurex/actions/workflows/ci.yml"><img src="https://github.com/Ax0r1/Blurex/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <a href="https://github.com/Ax0r1/Blurex/actions/workflows/ci.yml"><img src="https://img.shields.io/badge/tests-123%20passing-brightgreen" alt="123 tests passing"></a>
+  <a href="https://github.com/Ax0r1/Blurex/actions/workflows/ci.yml"><img src="https://img.shields.io/badge/tests-148%20passing-brightgreen" alt="148 tests passing"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT License"></a>
   <img src="https://img.shields.io/badge/python-3.11%2B-blue" alt="Python 3.11+">
   <img src="https://img.shields.io/badge/defender%20agents-33-0a66c2" alt="33 defender agents">
@@ -52,13 +52,16 @@ git clone https://github.com/Ax0r1/Blurex.git
 cd Blurex
 PYTHONPATH=src python3 -m blurex agents            # list the 33 agents (no key needed)
 PYTHONPATH=src python3 -m blurex models            # BYOK provider status (no key needed)
-PYTHONPATH=src python3 -m unittest discover -s tests   # 123 tests (no key needed)
+PYTHONPATH=src python3 -m unittest discover -s tests   # 148 tests (no key needed)
 ```
 
-Blurex is endpoint-only and fail-closed: every analysis, demo, battle,
-WAF, audit and blue-team command first validates your own model
-endpoint and refuses — issuing no verdict — without one. Set your key
-first (environment variables only, never in code), then verify it:
+The WAF's deterministic core protects **without any model endpoint**:
+`blurex waf` starts and enforces with no key at all, in monitor,
+detection, controlled-enforcement or enforcement mode
+(`--mode`). Analysis, demo, battle, audit and blue-team commands
+validate your own model endpoint and refuse — issuing no verdict —
+without one. Set your key first (environment variables only, never
+in code), then verify it:
 
 ```sh
 export BLUREX_GEMINI_API_KEY=<redacted>    # or BLUREX_OPENAI_API_KEY /
@@ -203,6 +206,9 @@ src/blurex/
   guard.py           anti-jailbreak detection + ban store (owner-safe)
   geofence.py        country fence + VPN/proxy unmasking (owner feed)
   waf.py             web shield: reverse proxy / WAF in front of a site
+  policy.py          operating modes + traceable rule registry
+  ssrf.py            outbound-destination (SSRF) policy
+  authz.py           independent AI tool authorization
   artex_counter.py   ARTEX footprint detection -> counter-agent map
   audit.py           owner-site hardening audit + virtual patching
   blueteam.py        senior blue team (manager + 11 specialists)
@@ -214,7 +220,7 @@ src/blurex/
     network.py       agents 19-27
     response.py      agents 28-33
 docs/index.html      bilingual SOC console (static, responsive)
-tests/               123 unittest cases
+tests/               148 unittest cases
 examples/            sample context JSON
 ```
 
@@ -222,13 +228,19 @@ Consensus scoring: the strongest agent sets the floor; each additional
 independent alert raises the score with diminishing returns. Verdicts:
 `clear` < 10, `guarded` >= 10, `suspicious` >= 35, `hostile` >= 65.
 
-## Hardened edition (fail-closed, web shield, anti-jailbreak)
+## Hardened edition (deterministic core, web shield, anti-jailbreak)
 
-**Endpoint-only, fail-closed.** Blurex runs only with a valid model
-endpoint. `analyze`, `demo`, `battle`, `rules` and `waf` first validate
-that a configured endpoint actually answers model discovery; with no
-key/endpoint, or an unreachable one, Blurex refuses with a clear message
-and issues **no verdict**. There is no offline/no-model mode.
+**Deterministic core, LLM optional.** The WAF never depends on a model
+provider: `blurex waf` protects with no endpoint configured, and LLM
+failure cannot disable it. Operating modes: `monitor` and `detection`
+analyse and alert without ever blocking; `controlled_enforcement`
+blocks only validated high-confidence rules; `enforcement` (default)
+applies the configured blocking policy. Every verdict carries a
+traceable rule id, severity and confidence. `analyze`, `demo`,
+`battle`, `rules`, `audit` and `blueteam` still validate your endpoint
+and refuse without one. See `docs/SECURITY_ARCHITECTURE.md`,
+`docs/THREAT_MODEL.md`, `docs/SECURITY_GAP_ANALYSIS.md` and
+`docs/IMPLEMENTATION_STATUS.md` for the honest per-feature status.
 
 **Protecting a website.** `blurex waf --listen 127.0.0.1:8080
 --upstream 127.0.0.1:8000` runs a defensive reverse proxy / WAF in front
@@ -244,8 +256,8 @@ Access Blurex **needs** to protect a site:
 - A place in front of the site: DNS pointed at Blurex, or Blurex behind
   the existing reverse proxy / load balancer.
 - The origin server address to forward clean traffic to.
-- A model endpoint key (environment variables only) — startup is
-  fail-closed without a validated endpoint.
+- Optionally, a model endpoint key (environment variables only) for
+  advisory analysis; the WAF itself needs none.
 - Optionally, site logs for the fleet's log-forensics agents.
 - Only for response actions beyond edge blocking (token revocation,
   account locks): whatever permission the owner explicitly grants.
@@ -271,7 +283,7 @@ fingerprint/account bans are permanent.
 against Blurex or its models (English and Arabic patterns, normalised
 against zero-width and encoding tricks) are refused and the offender is
 banned immediately; other attack classes ban after repeated strikes.
-Bans key on **IP + device/session fingerprint + account**. Honest
+Bans are identity-separated: a fingerprint ban matches only that fingerprint, an account ban only that account, an IP ban only that IP — shared-exit innocents are not punished for another identity. Honest
 limit: a **MAC address is not visible over the internet** — it never
 leaves the local network segment — so MAC is recorded only when Blurex
 runs inside the owner's LAN and the owner supplies it; on the web, IP +
@@ -419,12 +431,15 @@ passed while exposed points returned 404.
 ## Status and limits (honest)
 
 - Published at https://github.com/Ax0r1/Blurex (MIT).
-- The web shield is a single-node reverse proxy; production use wants
-  TLS termination in front of it, log shipping, and load testing.
+- The web shield is a single-node reverse proxy on the Python stdlib
+  HTTP stack, not a mature production parser; production use wants a
+  hardened proxy (Nginx/HAProxy/Envoy, ideally Coraza/CRS) and TLS
+  termination in front of it, log shipping, and load testing. Body
+  inspection covers the first 64KB; see the gap analysis.
 - No live threat-intel feed is connected yet.
 - Threat-intel correlation needs an operator-supplied IOC feed
   (`metadata.ioc_feed`); without one it reports `UNCONFIGURED`.
-- Heuristic detection is tested on the bundled suite (123 tests), not on
+- Heuristic detection is tested on the bundled suite (148 tests), not on
   real-world traffic; no accuracy claim is made beyond those tests.
 - Model reasoning is verified against fake transports in tests, not
   against live provider endpoints; it activates only with the

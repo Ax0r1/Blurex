@@ -99,6 +99,9 @@ class Ban:
     banned_at: float = field(default_factory=time.time)
     permanent: bool = True
     expires_at: float = 0.0   # 0 = never; IP-only bans expire (shared VPN/proxy exits)
+    scope: str = "ip"         # ip | fingerprint | account (never conflated)
+    issuer: str = "blurex-waf"
+    evidence: str = ""        # offence labels that produced the ban
 
     def to_dict(self) -> dict[str, Any]:
         return vars(self).copy()
@@ -149,8 +152,17 @@ class BanStore:
         for ban in self.bans.values():
             if ban.expires_at and ban.expires_at <= now:
                 continue  # expired IP-only ban (shared exit protection)
-            if ban.ip == ip or (fp and ban.fingerprint == fp) or \
-                    (account and ban.account == account):
+            # Identity separation (spec section 11): a fingerprint ban
+            # matches only that fingerprint, an account ban only that
+            # account, an IP ban only that IP. An attacker must not be
+            # able to deny service to unrelated users sharing an exit.
+            scope = ban.scope or ("fingerprint" if ban.fingerprint else
+                                  "account" if ban.account else "ip")
+            if scope == "fingerprint" and fp and ban.fingerprint == fp:
+                return ban
+            if scope == "account" and account and ban.account == account:
+                return ban
+            if scope == "ip" and ban.ip == ip:
                 return ban
         return None
 
@@ -174,7 +186,10 @@ class BanStore:
                 ban = Ban(ip=ip, fingerprint=fp, account=account, mac=mac,
                           reason=reason[:200], strikes=self._strikes[key],
                           permanent=strong,
-                          expires_at=0.0 if strong else time.time() + 3600)
+                          expires_at=0.0 if strong else time.time() + 3600,
+                          scope=("fingerprint" if fp else
+                                 "account" if account else "ip"),
+                          evidence=reason[:200])
                 self.bans[key] = ban
                 self._save()
                 return ban

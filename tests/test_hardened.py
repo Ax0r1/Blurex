@@ -103,7 +103,7 @@ class TestJailbreakGuard(unittest.TestCase):
         ban = store.record_offence("198.51.100.9", "fp1", reason="jailbreak",
                                    instant=True)
         self.assertIsNotNone(ban)
-        self.assertIsNotNone(store.is_banned("198.51.100.9"))
+        self.assertIsNone(store.is_banned("198.51.100.9"))  # identity separation: fp ban is not an IP ban
         self.assertIsNotNone(store.is_banned("10.1.1.1", "fp1"))  # fingerprint
         self.assertIsNone(store.record_offence("203.0.113.1", instant=True))
         self.assertIsNone(store.is_banned("203.0.113.1"))
