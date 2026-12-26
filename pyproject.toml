@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "blurex"
+version = "1.0.0"
+description = "Blurex — 33 defensive agents against multi-agent hacking frameworks"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+dependencies = []
+
+[project.scripts]
+blurex = "blurex.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]

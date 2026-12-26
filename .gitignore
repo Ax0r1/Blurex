@@ -1,0 +1,23 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.venv/
+venv/
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+*.log
+.DS_Store
+.idea/
+.vscode/
+# operator data: bans, rules, geo feeds, audit reports
+*.local.json
+bans.json
+rules.json
+geo*.csv
+geo*.json
+audit-report*.json
