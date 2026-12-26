@@ -207,7 +207,11 @@ class LLMProvider:
             raise ProviderError(f"{self.config.name} is UNCONFIGURED (no key/endpoint)")
         url = self.config.base_url.rstrip("/") + path
         try:
-            return self.transport(method, url, headers, body, self.timeout)
+            result = self.transport(method, url, headers, body, self.timeout)
+            if not isinstance(result, dict):
+                raise ProviderError(
+                    f"{self.config.name} returned a malformed response")
+            return result
         except Exception as exc:  # never leak the key via an error string
             raise ProviderError(_scrub(f"{self.config.name} request failed: {exc}",
                                        [self.config.api_key])) from None
@@ -228,13 +232,13 @@ class LLMProvider:
         if self.config.name == "gemini":
             data = self._call("GET", "/v1beta/models", self._headers())
             ids = [str(m.get("name", "")).removeprefix("models/")
-                   for m in data.get("models", [])]
+                   for m in data.get("models", []) if isinstance(m, dict)]
         elif self.config.name == "anthropic":
             data = self._call("GET", "/v1/models", self._headers())
-            ids = [str(m.get("id", "")) for m in data.get("data", [])]
+            ids = [str(m.get("id", "")) for m in data.get("data", []) if isinstance(m, dict)]
         else:  # openai + any OpenAI-compatible endpoint
             data = self._call("GET", "/models", self._headers())
-            ids = [str(m.get("id", "")) for m in data.get("data", [])]
+            ids = [str(m.get("id", "")) for m in data.get("data", []) if isinstance(m, dict)]
         return rank_models([i for i in ids if i])
 
     def choose_model(self) -> ModelChoice | None:
@@ -269,7 +273,7 @@ class LLMProvider:
                 "model": model, "max_tokens": 1500, "system": system,
                 "messages": [{"role": "user", "content": user}],
             })
-            return "".join(str(b.get("text", "")) for b in data.get("content", [])
+            return "".join(str(b.get("text", "")) for b in (data.get("content", []) if isinstance(data.get("content", []), list) else [])
                            if isinstance(b, dict))
         if name == "gemini":
             data = self._call("POST", "/v1beta/models/" + urllib.parse.quote(model, safe="") + ":generateContent",
@@ -280,8 +284,14 @@ class LLMProvider:
                               })
             parts: list[str] = []
             for cand in data.get("candidates", []):
-                for part in cand.get("content", {}).get("parts", []):
-                    parts.append(str(part.get("text", "")))
+                if not isinstance(cand, dict):
+                    continue
+                content = cand.get("content", {})
+                if not isinstance(content, dict):
+                    continue
+                for part in content.get("parts", []):
+                    if isinstance(part, dict):
+                        parts.append(str(part.get("text", "")))
             return "".join(parts)
         data = self._call("POST", "/chat/completions", self._headers(), {
             "model": model,
@@ -289,8 +299,10 @@ class LLMProvider:
                          {"role": "user", "content": user}],
         })
         choices = data.get("choices", [])
-        if choices:
-            return str(choices[0].get("message", {}).get("content", ""))
+        if choices and isinstance(choices, list) and isinstance(choices[0], dict):
+            message = choices[0].get("message", {})
+            if isinstance(message, dict):
+                return str(message.get("content", ""))
         return ""
 
 

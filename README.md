@@ -6,7 +6,7 @@
 
 <p align="center">
   <a href="https://github.com/Ax0r1/Blurex/actions/workflows/ci.yml"><img src="https://github.com/Ax0r1/Blurex/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <a href="https://github.com/Ax0r1/Blurex/actions/workflows/ci.yml"><img src="https://img.shields.io/badge/tests-148%20passing-brightgreen" alt="148 tests passing"></a>
+  <a href="https://github.com/Ax0r1/Blurex/actions/workflows/ci.yml"><img src="https://img.shields.io/badge/tests-243%20passing-brightgreen" alt="243 tests passing"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT License"></a>
   <img src="https://img.shields.io/badge/python-3.11%2B-blue" alt="Python 3.11+">
   <img src="https://img.shields.io/badge/defender%20agents-33-0a66c2" alt="33 defender agents">
@@ -52,7 +52,7 @@ git clone https://github.com/Ax0r1/Blurex.git
 cd Blurex
 PYTHONPATH=src python3 -m blurex agents            # list the 33 agents (no key needed)
 PYTHONPATH=src python3 -m blurex models            # BYOK provider status (no key needed)
-PYTHONPATH=src python3 -m unittest discover -s tests   # 148 tests (no key needed)
+PYTHONPATH=src python3 -m unittest discover -s tests   # 243 tests (no key needed)
 ```
 
 The WAF's deterministic core protects **without any model endpoint**:
@@ -220,7 +220,7 @@ src/blurex/
     network.py       agents 19-27
     response.py      agents 28-33
 docs/index.html      bilingual SOC console (static, responsive)
-tests/               148 unittest cases
+tests/               243 unittest cases
 examples/            sample context JSON
 ```
 
@@ -439,7 +439,7 @@ passed while exposed points returned 404.
 - No live threat-intel feed is connected yet.
 - Threat-intel correlation needs an operator-supplied IOC feed
   (`metadata.ioc_feed`); without one it reports `UNCONFIGURED`.
-- Heuristic detection is tested on the bundled suite (148 tests), not on
+- Heuristic detection is tested on the bundled suite (243 tests), not on
   real-world traffic; no accuracy claim is made beyond those tests.
 - Model reasoning is verified against fake transports in tests, not
   against live provider endpoints; it activates only with the

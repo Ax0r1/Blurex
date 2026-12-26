@@ -1,0 +1,186 @@
+# Blurex hardened Kubernetes deployment (reference manifest).
+#
+# Replace before applying:
+#   - image: your registry mirror, pinned by digest in production
+#   - args --upstream: your origin Service host:port
+#   - NetworkPolicy peers: your ingress namespace and origin range
+#   - BLUREX_TRUSTED_PROXIES: CIDRs of YOUR OWN ingress/proxy tier only
+#
+# Honest scale note: replicas is 1 because ban/rate-limit state is
+# per-process (file/in-memory), not shared. Running more replicas
+# behind the Service works for stateless inspection but each replica
+# keeps its own bans and counters; that is not yet true HA. See
+# docs/DEPLOYMENT.md.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: blurex
+  labels:
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/audit: restricted
+    pod-security.kubernetes.io/warn: restricted
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: blurex
+  namespace: blurex
+automountServiceAccountToken: false
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: blurex
+  namespace: blurex
+  labels:
+    app.kubernetes.io/name: blurex
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: blurex
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: blurex
+    spec:
+      serviceAccountName: blurex
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: blurex
+          image: blurex:1.0.0
+          imagePullPolicy: IfNotPresent
+          args:
+            - --upstream
+            - origin.default.svc.cluster.local:8000
+            - --mode
+            - enforcement
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            - name: BLUREX_TRUSTED_PROXIES
+              value: ""
+            - name: BLUREX_OWNER_IPS
+              value: ""
+            # Optional; create the Secret out-of-band, never commit it.
+            - name: BLUREX_OWNER_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: blurex-owner
+                  key: token
+                  optional: true
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+            runAsUser: 10001
+            runAsGroup: 10001
+            capabilities:
+              drop:
+                - ALL
+          resources:
+            requests:
+              cpu: 250m
+              memory: 128Mi
+            limits:
+              cpu: "1"
+              memory: 512Mi
+          # TCP probes: Blurex has no dedicated health endpoint and
+          # an HTTP probe would be proxied to the origin (see
+          # docs/DEPLOYMENT.md). TCP proves the listener is up.
+          readinessProbe:
+            tcpSocket:
+              port: http
+            initialDelaySeconds: 3
+            periodSeconds: 10
+            failureThreshold: 3
+          livenessProbe:
+            tcpSocket:
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 20
+            failureThreshold: 3
+          volumeMounts:
+            - name: data
+              mountPath: /data
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        # Ban store only. emptyDir = bans reset on pod restart;
+        # use a PVC if ban persistence across restarts matters.
+        - name: data
+          emptyDir:
+            sizeLimit: 64Mi
+        - name: tmp
+          emptyDir:
+            medium: Memory
+            sizeLimit: 16Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: blurex
+  namespace: blurex
+  labels:
+    app.kubernetes.io/name: blurex
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: blurex
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+---
+# Default-deny for Blurex pods, then explicit allowances only.
+# Adjust both peers to your cluster before applying.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: blurex
+  namespace: blurex
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: blurex
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    # Only the ingress tier may reach the shield.
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: ingress-nginx
+      ports:
+        - protocol: TCP
+          port: 8080
+  egress:
+    # DNS.
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    # Origin only. Narrow this ipBlock to your origin Service range;
+    # Blurex needs no other egress for its deterministic core.
+    - to:
+        - ipBlock:
+            cidr: 10.0.0.0/8
+      ports:
+        - protocol: TCP
+          port: 8000

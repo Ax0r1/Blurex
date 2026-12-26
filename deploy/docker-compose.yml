@@ -1,0 +1,73 @@
+# Blurex hardened single-host deployment.
+#
+#   BLUREX_UPSTREAM=origin-host:8000 docker compose -f deploy/docker-compose.yml up -d
+#
+# The shield is published on loopback only: put your TLS terminator
+# (see deploy/nginx/blurex.conf) in front of it, or change the port
+# binding deliberately. No secrets belong in this file; inject
+# BLUREX_OWNER_TOKEN from your secret store / environment if used.
+services:
+  blurex:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    image: blurex:1.0.0
+    container_name: blurex
+    restart: unless-stopped
+    command:
+      - --upstream
+      - ${BLUREX_UPSTREAM:-origin:8000}
+      - --mode
+      - ${BLUREX_MODE:-enforcement}
+    environment:
+      # Only YOUR OWN reverse proxies: forwarding headers from these
+      # CIDRs are trusted for client-IP resolution, from nobody else.
+      BLUREX_TRUSTED_PROXIES: ${BLUREX_TRUSTED_PROXIES:-}
+      BLUREX_OWNER_IPS: ${BLUREX_OWNER_IPS:-}
+      TZ: ${TZ:-UTC}
+    ports:
+      - "127.0.0.1:8080:8080"
+    user: "10001:10001"
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=16m
+    volumes:
+      - blurex-data:/data
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    # Resource ceilings: a request flood must not starve the host.
+    mem_limit: 512m
+    memswap_limit: 512m
+    cpus: 1.0
+    pids_limit: 128
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 512M
+        reservations:
+          cpus: "0.25"
+          memory: 128M
+    healthcheck:
+      test: ["CMD", "python3", "-c",
+             "import socket; socket.create_connection(('127.0.0.1', 8080), 2).close()"]
+      interval: 30s
+      timeout: 3s
+      start_period: 5s
+      retries: 3
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      - blurex-net
+
+volumes:
+  blurex-data:
+
+networks:
+  blurex-net:
+    driver: bridge
