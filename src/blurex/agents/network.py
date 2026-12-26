@@ -8,6 +8,7 @@ from .base import Agent, find_all, regularity, shannon_entropy
 
 
 class MalwareIndicatorAgent(Agent):
+    """Mission: flag malware tooling attacker agents drop inside the environment."""
     agent_id, name_en, name_ar = "19-malware-indicators", "Malware Indicator Analyst", "محلّل مؤشرات البرمجيات الخبيثة"
     category = "endpoint"
     STRINGS = ["mimikatz", "cobalt strike", "meterpreter", "shellcode", "ransom note", "your files have been encrypted"]
@@ -31,6 +32,7 @@ class MalwareIndicatorAgent(Agent):
 
 
 class InternalAgentGuard(Agent):
+    """Mission: keep the operator's own AI agents inside their approved scope, even under attacker influence."""
     agent_id, name_en, name_ar = "20-internal-agent-guard", "Internal AI Agent Guard", "حارس وكلاء الذكاء الداخليين"
     category = "ai-defence"
 
@@ -54,6 +56,7 @@ class InternalAgentGuard(Agent):
 
 
 class AgentSkillScannerAgent(Agent):
+    """Mission: scan agent skills for hidden attacker instructions before installation."""
     agent_id, name_en, name_ar = "21-agent-skill-scanner", "Agent Skill Scanner", "ماسح مهارات الوكلاء"
     category = "ai-defence"
     PATTERNS = [
@@ -77,6 +80,7 @@ class AgentSkillScannerAgent(Agent):
 
 
 class DataExfiltrationAgent(Agent):
+    """Mission: catch bulk data theft by attacker agents leaving the environment."""
     agent_id, name_en, name_ar = "22-exfiltration", "Data Exfiltration Watch", "مراقب تسرّب البيانات"
     category = "data"
 
@@ -91,7 +95,7 @@ class DataExfiltrationAgent(Agent):
             ev.append(Evidence("bulk_external", f"{total_mb:.0f} MB sent to external destinations.", 60))
         personal = [e for e in events if e.get("destination_personal")]
         if personal:
-            ev.append(Evidence("personal_destination", "Transfers to personal storage/email.", 55))
+            ev.append(Evidence("personal_destination", "Transfers to personal storage outside the environment.", 55))
         off_hours = [e for e in events if e.get("off_hours")]
         if off_hours and total_mb >= 100:
             ev.append(Evidence("off_hours_bulk", "Bulk transfer outside working hours.", 40))
@@ -99,6 +103,7 @@ class DataExfiltrationAgent(Agent):
 
 
 class DnsAnomalyAgent(Agent):
+    """Mission: detect DNS tunnelling attacker agents use for command-and-control and exfiltration."""
     agent_id, name_en, name_ar = "23-dns-anomaly", "DNS Anomaly Detector", "كاشف شذوذ DNS"
     category = "network"
 
@@ -122,6 +127,7 @@ class DnsAnomalyAgent(Agent):
 
 
 class BeaconingAgent(Agent):
+    """Mission: detect periodic beaconing from compromised hosts to attacker control."""
     agent_id, name_en, name_ar = "24-beaconing", "Beaconing Detector", "كاشف الاتصالات الدورية"
     category = "network"
 
@@ -145,6 +151,7 @@ class BeaconingAgent(Agent):
 
 
 class PrivilegeEscalationAgent(Agent):
+    """Mission: watch for attacker agents escalating privilege inside the environment."""
     agent_id, name_en, name_ar = "25-privilege-escalation", "Privilege Escalation Watch", "مراقب تصعيد الصلاحيات"
     category = "identity"
     PATTERNS = [
@@ -166,6 +173,7 @@ class PrivilegeEscalationAgent(Agent):
 
 
 class LateralMovementAgent(Agent):
+    """Mission: watch for attacker agents spreading between internal hosts."""
     agent_id, name_en, name_ar = "26-lateral-movement", "Lateral Movement Detector", "كاشف الحركة الجانبية"
     category = "network"
 
@@ -188,6 +196,7 @@ class LateralMovementAgent(Agent):
 
 
 class RansomwareBehaviorAgent(Agent):
+    """Mission: catch mass-encryption behaviour before impact completes."""
     agent_id, name_en, name_ar = "27-ransomware-behavior", "Ransomware Behaviour Guard", "حارس سلوك برمجيات الفدية"
     category = "endpoint"
 

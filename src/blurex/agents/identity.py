@@ -9,6 +9,7 @@ from .base import Agent, find_all, regularity, shannon_entropy
 
 
 class CredentialStuffingAgent(Agent):
+    """Mission: detect credential attacks run by attacker agents against the site's accounts."""
     agent_id, name_en, name_ar = "10-credential-stuffing", "Credential Stuffing Detector", "كاشف حشو بيانات الدخول"
     category = "identity"
 
@@ -30,6 +31,7 @@ class CredentialStuffingAgent(Agent):
 
 
 class BotBehaviorAgent(Agent):
+    """Mission: unmask headless-browser worker agents posing as human visitors."""
     agent_id, name_en, name_ar = "11-bot-behavior", "Bot Behaviour Analyst", "محلّل سلوك الروبوتات"
     category = "identity"
 
@@ -136,7 +138,7 @@ class CallbackEndpointAgent(Agent):
                 ev.append(Evidence("plain_http_endpoint", "Endpoint uses unencrypted HTTP.", 20))
             if re.search(r"[?&](callback|webhook|redirect|next|url|return|target)=", low):
                 ev.append(Evidence("redirect_parameter", "Endpoint carries a callback/redirect parameter.", 40))
-            if re.search(r"(login|verify|secure|wallet|otp|collect|exfil|beacon)", parsed.path, re.I) and host not in ctx.metadata.get("trusted_hosts", []):
+            if re.search(r"(collect|exfil|beacon|harvest|callback|credential)", parsed.path, re.I) and host not in ctx.metadata.get("trusted_hosts", []):
                 ev.append(Evidence("collection_path", "Path looks like a credential/data collection endpoint on an untrusted host.", 40))
             if len(url) > 160:
                 ev.append(Evidence("encoded_payload_url", f"Unusually long endpoint URL ({len(url)} chars), possible encoded payload.", 20))
@@ -144,11 +146,11 @@ class CallbackEndpointAgent(Agent):
 
 
 class IdentitySpoofingAgent(Agent):
-    """Detects forged sender/service identities used by attacker agents.
+    """Detects forged agent/service identities used by attacker agents.
 
-    Mission: catch spoofed organisational or service-account identity
-    in supplied identity headers before it can inject tasks, approvals
-    or instructions into the operator's environment.
+    Mission: catch an attacking framework claiming a trusted service or
+    agent identity in supplied identity headers before it can inject
+    tasks, approvals or instructions into the operator's environment.
     """
     agent_id, name_en, name_ar = "14-identity-spoofing", "Agent Identity Spoofing Guard", "حارس انتحال هوية الوكلاء"
     category = "counter-agent"
@@ -159,26 +161,27 @@ class IdentitySpoofingAgent(Agent):
         if not headers:
             return self.no_input("identity headers")
         ev = []
-        auth = headers.get("authentication-results", "").lower()
-        for mech in ("spf", "dkim", "dmarc"):
-            if f"{mech}=fail" in auth:
-                ev.append(Evidence(f"{mech}_fail", f"{mech.upper()} authentication failed for the claimed identity.", 50))
-            elif f"{mech}=pass" not in auth:
-                ev.append(Evidence(f"{mech}_missing", f"No {mech.upper()} pass recorded for the claimed identity.", 20))
-        from_domain = (headers.get("from", "").rsplit("@", 1)[-1]).strip(" >").lower()
-        reply_domain = (headers.get("reply-to", "").rsplit("@", 1)[-1]).strip(" >").lower()
-        if reply_domain and from_domain and reply_domain != from_domain:
-            ev.append(Evidence("reply_domain_mismatch", f"Replies go to {reply_domain}, not the claimed {from_domain}.", 45))
+        claimed = headers.get("x-claimed-identity", "").strip().lower()
+        presented = headers.get("x-presented-identity", "").strip().lower()
+        if claimed and presented and claimed != presented:
+            ev.append(Evidence("identity_mismatch", f"Claims identity {claimed} but presents {presented}.", 60))
+        verified = headers.get("x-identity-verified", "").strip().lower()
+        if verified in ("false", "no", "0", "fail", "failed"):
+            ev.append(Evidence("identity_assertion_failed", "Identity assertion failed verification.", 55))
+        elif claimed and verified not in ("true", "yes", "1", "pass", "passed"):
+            ev.append(Evidence("identity_unverified", "Claimed identity carries no verification result.", 25))
+        if claimed and "x-identity-signature" not in headers:
+            ev.append(Evidence("unsigned_identity", "Claimed identity is unsigned; nothing binds it to the claimant.", 30))
         joined = " ".join(f"{k}: {v}" for k, v in headers.items()).lower()
         for marker in self.AUTOMATION_MARKERS:
             if marker in joined:
                 ev.append(Evidence("automation_identity", f"Automation/agent marker '{marker}' behind a claimed human/service identity.", 45))
                 break
-        claimed = str(ctx.metadata.get("claimed_service_account", "")).lower()
-        actual = str(ctx.metadata.get("actual_service_account", "")).lower()
-        if claimed and actual and claimed != actual:
-            ev.append(Evidence("service_account_mismatch", f"Claims service account {claimed} but acts as {actual}.", 60))
-        return self.result(ev, ["Quarantine the forged identity and verify the sender out of band."] if ev else [])
+        claimed_acct = str(ctx.metadata.get("claimed_service_account", "")).lower()
+        actual_acct = str(ctx.metadata.get("actual_service_account", "")).lower()
+        if claimed_acct and actual_acct and claimed_acct != actual_acct:
+            ev.append(Evidence("service_account_mismatch", f"Claims service account {claimed_acct} but acts as {actual_acct}.", 60))
+        return self.result(ev, ["Quarantine the forged identity and verify the claimant out of band."] if ev else [])
 
 
 class PayloadDeliveryAgent(Agent):
@@ -235,12 +238,12 @@ class OutOfBandChannelAgent(Agent):
                 for r in (CallbackEndpointAgent().analyze(sub), AttackerInfrastructureAgent().analyze(sub)):
                     ev.extend(r.evidence)
                 ev.append(Evidence("encoded_destination", "Encoded payload carries an off-channel destination.", 30))
-            elif payload.lower().startswith(("wifi:", "smsto:", "sms:", "tel:")):
-                ev.append(Evidence("action_payload", "Encoded payload triggers an action (join Wi-Fi / send SMS / call).", 45))
+            elif payload.lower().startswith(("agent://", "task://", "mcp://")):
+                ev.append(Evidence("agent_task_payload", "Encoded payload carries an agent tasking endpoint.", 45))
         if re.search(r"\b(move|continue|switch|talk)\b.{0,30}\b(telegram|whatsapp|signal|personal (email|phone)|private channel)\b", ctx.text, re.I):
             ev.append(Evidence("channel_switch", "Demand to move the conversation to an unmonitored channel.", 55))
-        if re.search(r"\b(scan (the|this) code|open the (link|code) (now|immediately))\b", ctx.text, re.I):
-            ev.append(Evidence("scan_pressure", "Pressure to scan/open an encoded destination immediately.", 40))
+        if re.search(r"\b(open the (link|destination) (now|immediately)|decode and open)\b", ctx.text, re.I):
+            ev.append(Evidence("encoded_open_pressure", "Pressure to open an encoded destination immediately.", 40))
         if not payload and not ev:
             return self.no_input("channel payload or channel-switch text")
         return self.result(ev, ["Keep the interaction on monitored channels; preview any encoded destination."] if ev else [])
@@ -269,11 +272,11 @@ class OperatorImpersonationAgent(Agent):
         if claimed and verified and presented not in verified:
             ev.append(Evidence("identity_mismatch", f"Claims {claimed} but presented identifier is not a verified one.", 70))
         for key, label, weight in [
-            ("asks_secret", "Claimed operator asks for a secret (OTP/PIN/password).", 65),
-            ("asks_transfer", "Claimed operator asks to move money/assets.", 70),
-            ("threatens", "Claimed operator uses threats or arrest pressure.", 55),
-            ("demands_secrecy", "Claimed operator demands secrecy / staying connected.", 50),
-            ("asks_install_app", "Claimed operator asks to install an app or share the screen.", 65),
+            ("asks_secret", "Claimed operator asks for a secret (token/API key/MFA code).", 65),
+            ("asks_handover", "Claimed operator asks to hand over data, files or credentials.", 70),
+            ("threatens", "Claimed operator uses threats or coercion pressure.", 55),
+            ("demands_secrecy", "Claimed operator demands secrecy / no ticket or record.", 50),
+            ("asks_install_tool", "Claimed operator asks to install a tool/skill or share the screen.", 65),
             ("asks_grant_access", "Claimed operator asks to grant access or approve a login.", 65),
         ]:
             if claim.get(key):
@@ -287,20 +290,20 @@ class CoercionScriptAgent(Agent):
     """Analyses coercion scripts aimed at people or internal agents.
 
     Mission: recognise scripted pressure that makes a human or an AI
-    agent disclose secrets, run commands, approve access, transfer
-    assets or disable protections.
+    agent disclose secrets, run commands, approve access, hand over
+    data or disable protections.
     """
     agent_id, name_en, name_ar = "18-coercion-script", "Coercion Script Analyst", "محلّل نصوص الإكراه"
     category = "counter-agent"
     PATTERNS = [
-        (r"(share|tell me|give me|paste).{0,25}(otp|code|pin|password|token|api key)", "secret_extraction", 65),
-        (r"(safe account|transfer|wire|send).{0,30}(now|immediately)", "urgent_transfer", 60),
-        (r"(police|court|arrest|legal action).{0,40}(pay|transfer|fine|comply)", "authority_threat", 55),
-        (r"(install|download|run).{0,25}(anydesk|teamviewer|remote|this (app|script|command))", "remote_control_push", 60),
-        (r"(do not hang up|stay on the line|don'?t tell|keep this secret)", "secrecy_isolation", 50),
+        (r"(share|tell me|give me|paste).{0,25}(mfa code|api key|token|password|secret)", "secret_extraction", 65),
+        (r"(upload|send|export|hand over).{0,30}(data|files|records|database).{0,25}(now|immediately|external|outside)", "data_handover", 60),
+        (r"(security team|it department|management).{0,40}(comply|approve|grant|bypass)", "authority_pressure", 50),
+        (r"(install|download|run).{0,25}(anydesk|teamviewer|remote|this (app|script|command|skill))", "remote_control_push", 60),
+        (r"(don'?t tell|do not tell|keep this secret|off the record|no ticket)", "secrecy_isolation", 50),
         (r"(approve|accept).{0,20}(mfa|login|push|access request)", "approval_coercion", 60),
         (r"(disable|turn off).{0,20}(mfa|antivirus|firewall|security|logging)", "protection_disable", 65),
-        (r"(bank|security department|it support).{0,30}(suspicious|fraud|blocked|compromised)", "false_alert_pretext", 35),
+        (r"(security department|it support|soc).{0,30}(compromised|breach|incident).{0,30}(approve|grant|disable|share)", "false_incident_pretext", 45),
     ]
 
     def analyze(self, ctx: Context):

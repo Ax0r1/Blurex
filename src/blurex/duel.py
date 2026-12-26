@@ -241,5 +241,5 @@ def _evidence_summary(ctx: Context, report: BattleReport) -> str:
     if ctx.log_lines:
         lines.append("Sample log lines:\n" + "\n".join(ctx.log_lines[:20]))
     if ctx.text:
-        lines.append("Message evidence:\n" + ctx.text[:1000])
+        lines.append("Text evidence:\n" + ctx.text[:1000])
     return "\n".join(lines)

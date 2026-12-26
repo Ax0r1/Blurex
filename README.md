@@ -4,7 +4,8 @@
 
 Blurex is a defensive-only, multi-agent security platform built to counter
 multi-agent hacking frameworks. It inspects evidence an operator supplies —
-messages, URLs, identity headers, logs, event records and metadata — and
+attacker tasking text, endpoint URLs, identity headers, logs, event
+records and metadata — and
 produces an evidence-based risk score from 0 to 100. It never scans,
 exploits, or contacts a target. There are no offensive capabilities.
 
@@ -45,7 +46,7 @@ in-browser evidence analyzer and the full fleet grid.
 | 04 | Synthetic Operator Guard | counter-agent |
 | 05 | Prompt Injection Guard | ai-defence |
 | 06 | Secret Leak Scanner | data |
-| 07 | Supply Chain Guard | data |
+| 07 | Supply Chain Guard | ai-defence |
 | 08 | Log Forensics Analyst | detection |
 | 09 | Honeypot & Honeytoken Watch | detection |
 | 10 | Credential Stuffing Detector | identity |
@@ -146,7 +147,10 @@ src/blurex/
   guard.py           anti-jailbreak detection + ban store (owner-safe)
   geofence.py        country fence + VPN/proxy unmasking (owner feed)
   waf.py             web shield: reverse proxy / WAF in front of a site
-  cli.py             analyze / demo / agents / battle / models / rules / waf / bans
+  artex_counter.py   ARTEX footprint detection -> counter-agent map
+  audit.py           owner-site hardening audit + virtual patching
+  blueteam.py        senior blue team (manager + 11 specialists)
+  cli.py             analyze / demo / agents / battle / models / rules / waf / bans / audit / blueteam
   agents/
     base.py          shared scoring, entropy, periodicity helpers
     perimeter.py     agents 01-09
@@ -154,7 +158,7 @@ src/blurex/
     network.py       agents 19-27
     response.py      agents 28-33
 docs/index.html      bilingual SOC console (static, responsive)
-tests/               110 unittest cases
+tests/               123 unittest cases
 examples/            sample context JSON
 ```
 
@@ -358,7 +362,7 @@ passed while exposed points returned 404.
 
 ## Status and limits (honest)
 
-- Local build only; not published anywhere.
+- Published at https://github.com/Ax0r1/Blurex (MIT).
 - The web shield is a single-node reverse proxy; production use wants
   TLS termination in front of it, log shipping, and load testing.
 - No live threat-intel feed is connected yet.
@@ -379,7 +383,7 @@ passed while exposed points returned 404.
 **هم يرسلون فريق وكلاء للهجوم، وBlurex يرسل ٣٣ وكيلاً للدفاع.**
 
 منصة أمنية دفاعية فقط ضد أطر الاختراق متعددة الوكلاء. تفحص الأدلة التي
-يقدمها المشغّل — الرسائل والروابط وترويسات الهوية والسجلات والأحداث —
+يقدمها المشغّل — نصوص تكليف المهاجم وروابط نقاط الاستدعاء وترويسات الهوية والسجلات والأحداث —
 وتنتج درجة خطر من ٠ إلى ١٠٠ مدعومة بالأدلة. لا تمسح ولا تستغل ولا تتصل
 بأي هدف، ولا توجد فيها أي قدرات هجومية.
 
@@ -387,6 +391,47 @@ passed while exposed points returned 404.
 - وكيل استخبارات التهديدات يظهر «غير مُهيأ» حتى توصيل مصدر بيانات.
 - بلا تبعيات إلزامية؛ مكتبة بايثون القياسية فقط.
 - واجهة SOC بالعربية والإنجليزية في `docs/index.html`.
+
+## الأسطول: ٣٣ وكيلاً
+
+| # | الوكيل | الفئة |
+|---|--------|-------|
+| ٠١ | كاشف المسح الآلي | perimeter |
+| ٠٢ | كاشف الاستغلال الآلي | perimeter |
+| ٠٣ | كاشف تنسيق الوكلاء المهاجمين | counter-agent |
+| ٠٤ | حارس المشغّل الاصطناعي | counter-agent |
+| ٠٥ | حارس حقن الأوامر | ai-defence |
+| ٠٦ | ماسح تسرّب الأسرار | data |
+| ٠٧ | حارس سلسلة التوريد | ai-defence |
+| ٠٨ | محلّل سجلات الأدلة | detection |
+| ٠٩ | مراقب الفخاخ الرقمية | detection |
+| ١٠ | كاشف حشو بيانات الدخول | identity |
+| ١١ | محلّل سلوك الروبوتات | identity |
+| ١٢ | متعقّب بنية المهاجم التحتية | counter-agent |
+| ١٣ | حارس نقاط الاستدعاء العكسي | counter-agent |
+| ١٤ | حارس انتحال هوية الوكلاء | counter-agent |
+| ١٥ | محلّل توصيل الحمولات | counter-agent |
+| ١٦ | حارس القنوات خارج النطاق | counter-agent |
+| ١٧ | حارس انتحال المشغّل | counter-agent |
+| ١٨ | محلّل نصوص الإكراه | counter-agent |
+| ١٩ | محلّل مؤشرات البرمجيات الخبيثة | endpoint |
+| ٢٠ | حارس وكلاء الذكاء الداخليين | ai-defence |
+| ٢١ | ماسح مهارات الوكلاء | ai-defence |
+| ٢٢ | مراقب تسرّب البيانات | data |
+| ٢٣ | كاشف شذوذ DNS | network |
+| ٢٤ | كاشف الاتصالات الدورية | network |
+| ٢٥ | مراقب تصعيد الصلاحيات | identity |
+| ٢٦ | كاشف الحركة الجانبية | network |
+| ٢٧ | حارس سلوك برمجيات الفدية | endpoint |
+| ٢٨ | مراقب إساءة مفاتيح السحابة | cloud |
+| ٢٩ | كاشف إساءة السلطة | counter-agent |
+| ٣٠ | مرابط استخبارات التهديدات | detection |
+| ٣١ | وكيل تقييم المخاطر | response |
+| ٣٢ | مخطّط الاستجابة والعزل | response |
+| ٣٣ | منشئ تقارير مركز العمليات | response |
+
+مهمة الأسطول واحدة: هزيمة أطر الاختراق متعددة الوكلاء وحماية موقع
+المالك. لا علاقة له بفحص الرسائل أو المكالمات أو الروابط للمستخدمين.
 
 ## معركة ضد الوكلاء (مدافعان مقابل مهاجم واحد)
 
@@ -405,9 +450,9 @@ passed while exposed points returned 404.
 «غير مُهيأ» ولا يُختلق أي حكم. يكتشف النظام النماذج التي تقدمها نقطة
 المشغّل فعلاً ويرتّبها بنفسه لأغراض الدفاع.
 
-الحالة: بناء محلي فقط، غير منشور. الوكلاء يحللون الأدلة المقدمة ولا
-يجمعون بيانات بأنفسهم بعد، ولا ادعاء دقة خارج الاختبارات الواحد والتسعين
-المرفقة. استدلال النماذج مُختبَر بناقلات وهمية لا بنقاط حية.
+الحالة: منشور في https://github.com/Ax0r1/Blurex برخصة MIT. الوكلاء
+يحللون الأدلة المقدمة، ولا ادعاء دقة خارج الاختبارات المرفقة (١٢٣
+اختباراً). استدلال النماذج يعمل بمفتاح المشغّل نفسه فقط.
 
 ## النسخة المُحصّنة (إغلاق آمن، درع ويب، ضد كسر القيود)
 
@@ -443,7 +488,7 @@ passed while exposed points returned 404.
 وترويسات الأمان والتبعيات (لا تبعيات؛ مكتبة بايثون القياسية فقط)،
 وأُصلحت النتائج وغُطّيت باختبارات. حد صادق: «خالٍ من الأخطاء ١٠٠٪» ادعاء
 لا يمكن إثباته لأي برنامج؛ الموجود هو هذا التدقيق ومجموعة الاختبارات
-(٩١ اختباراً).
+(١٢٣ اختباراً).
 
 **الحصار الجغرافي وكشف VPN/البروكسي (يُفعّله المالك، مغلق افتراضياً).**
 إذا ثُبّت Blurex في بلد واحد، يمكنه خدمة ذلك البلد فقط:

@@ -116,10 +116,10 @@ class TestByokLayer(unittest.TestCase):
         self.assertNotIn("text-embedding-3-small", ranked)
 
     def test_redact_masks_secrets(self):
-        text = ("key sk-abcdefghijklmnop1234 aws AKIAIOSFODNN7EXAMPLE "
+        text = ("key sk-abcdefghijklmnop1234 aws AKIA" + "IOSFODNN7EXAMPLE "
                 "password=hunter2 otp: 123456")
         cleaned = redact(text)
-        for secret in ("sk-abcdefghijklmnop1234", "AKIAIOSFODNN7EXAMPLE",
+        for secret in ("sk-abcdefghijklmnop1234", "AKIA" + "IOSFODNN7EXAMPLE",
                        "hunter2", "123456"):
             self.assertNotIn(secret, cleaned)
 

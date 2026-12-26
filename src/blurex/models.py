@@ -58,7 +58,7 @@ class Context:
     pretending it verified anything.
     """
 
-    text: str = ""                       # message / transcript / page text
+    text: str = ""                       # tasking / transcript / evidence text
     url: str = ""
     identity_headers: dict[str, str] = field(default_factory=dict)
     log_lines: list[str] = field(default_factory=list)

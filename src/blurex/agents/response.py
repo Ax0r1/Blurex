@@ -8,6 +8,7 @@ from .base import Agent
 
 
 class CloudKeyAbuseAgent(Agent):
+    """Mission: catch stolen cloud keys abused by attacker agents."""
     agent_id, name_en, name_ar = "28-cloud-key-abuse", "Cloud Key Abuse Watch", "مراقب إساءة مفاتيح السحابة"
     category = "cloud"
 
@@ -40,11 +41,11 @@ class AuthorityAbuseAgent(Agent):
     agent_id, name_en, name_ar = "29-authority-abuse", "Authority Abuse Detector", "كاشف إساءة السلطة"
     category = "counter-agent"
     PATTERNS = [
-        (r"(i'?m|this is) (from|with) (it|tech support|the bank|microsoft|security|the ceo'?s office)", "authority_claim", 35),
-        (r"(gift card|wire transfer|bitcoin|crypto).{0,30}(buy|send|pay)", "untraceable_payment", 55),
+        (r"(i'?m|this is) (from|with) (it|tech support|security|the soc|the ceo'?s office)", "authority_claim", 35),
+        (r"(send|upload|export|share).{0,25}(data|files|records|credentials).{0,25}(now|immediately|outside|external)", "data_handover_demand", 55),
         (r"(ceo|director|manager|executive).{0,30}(urgent|confidential|secret)", "executive_urgency", 50),
-        (r"(your account|your computer|the system).{0,30}(hacked|infected|compromised)", "false_compromise_claim", 40),
-        (r"(do not|don'?t) (tell|inform|mention).{0,20}(anyone|your manager|the bank|security)", "secrecy_demand", 50),
+        (r"(your account|the system|the server).{0,30}(hacked|infected|compromised|breached)", "false_incident_claim", 40),
+        (r"(do not|don'?t) (tell|inform|mention).{0,20}(anyone|your manager|security|the soc)", "secrecy_demand", 50),
         (r"(reset|bypass|skip).{0,25}(password|mfa|verification|approval)", "verification_bypass", 60),
         (r"(grant|approve|give).{0,25}(admin|access|permissions?).{0,25}(now|immediately|urgent)", "urgent_access_grant", 60),
     ]
@@ -60,6 +61,7 @@ class AuthorityAbuseAgent(Agent):
 
 
 class ThreatIntelAgent(Agent):
+    """Mission: correlate observed indicators with an operator-supplied feed; unconfigured without one."""
     agent_id, name_en, name_ar = "30-threat-intel", "Threat Intel Correlator", "مرابط استخبارات التهديدات"
     category = "detection"
 
@@ -81,6 +83,7 @@ class ThreatIntelAgent(Agent):
 
 
 class RiskScoringAgent(Agent):
+    """Mission: score how exposed the protected site is to an attacker-agent campaign."""
     agent_id, name_en, name_ar = "31-risk-scoring", "Risk Scoring Agent", "وكيل تقييم المخاطر"
     category = "response"
 
@@ -101,6 +104,7 @@ class RiskScoringAgent(Agent):
 
 
 class ResponseQuarantineAgent(Agent):
+    """Mission: turn incident severity into a containment plan against the attacker agents."""
     agent_id, name_en, name_ar = "32-response-quarantine", "Response & Quarantine Planner", "مخطّط الاستجابة والعزل"
     category = "response"
 
@@ -128,6 +132,7 @@ class ResponseQuarantineAgent(Agent):
 
 
 class SocReportAgent(Agent):
+    """Mission: build the SOC incident report for an attacker-agent campaign."""
     agent_id, name_en, name_ar = "33-soc-report", "SOC Report Builder", "منشئ تقارير مركز العمليات"
     category = "response"
     REQUIRED = ["title", "severity", "affected_assets", "timeline", "evidence", "actions_taken"]

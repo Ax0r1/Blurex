@@ -1,7 +1,7 @@
 # Blurex — GitHub Release Checklist
 
-Status: prepared locally, NOT published. Publication waits for the owner's
-explicit go-ahead.
+Status: published at https://github.com/Ax0r1/Blurex on 2026-12-26
+with the owner's go-ahead; CI added by the owner in the GitHub UI.
 
 ## Done
 
@@ -19,11 +19,9 @@ explicit go-ahead.
 
 ## Remaining (needs the owner)
 
-- [ ] Owner creates the GitHub repository (e.g. Ax0r1/Blurex) — the
-      assistant's GitHub app cannot create repositories
-- [ ] Owner adds the CI workflow file in the GitHub UI if the assistant's
-      app lacks Workflows permission, or grants that permission
-- [ ] First push of this tree to main
+- [x] Owner created the GitHub repository Ax0r1/Blurex
+- [x] Owner added the CI workflow file in the GitHub UI
+- [x] First push of this tree to main
 - [ ] Repo description and topics (cybersecurity, blue-team, waf,
       multi-agent, defensive-security)
 - [ ] Optional: enable GitHub Pages from docs/ for the SOC console

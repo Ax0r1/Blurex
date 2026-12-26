@@ -9,6 +9,7 @@ from .base import Agent, find_all, regularity, shannon_entropy
 
 
 class MachineScanAgent(Agent):
+    """Mission: expose machine-speed reconnaissance by attacker worker agents against the protected site."""
     agent_id, name_en, name_ar = "01-machine-scan", "Machine Scan Detector", "كاشف المسح الآلي"
     category = "perimeter"
 
@@ -41,6 +42,7 @@ class MachineScanAgent(Agent):
 
 
 class AutomatedExploitAgent(Agent):
+    """Mission: catch automated exploit payloads fired by attacker agents at the protected site."""
     agent_id, name_en, name_ar = "02-auto-exploit", "Automated Exploit Detector", "كاشف الاستغلال الآلي"
     category = "perimeter"
     PATTERNS = [
@@ -129,12 +131,13 @@ class SyntheticOperatorAgent(Agent):
                 ev.append(Evidence("generated_persona", "Operator persona appears AI-generated, not a known staff identity.", 50))
             if cues.get("refuses_verification"):
                 ev.append(Evidence("verification_refusal", "Claimed operator refuses independent verification.", 40))
-        if re.search(r"(do not tell anyone|keep this secret|transfer now|approve (it )?now)", ctx.text, re.I):
+        if re.search(r"(do not tell anyone|keep this secret|approve (it )?now|grant access now)", ctx.text, re.I):
             ev.append(Evidence("secrecy_pressure", "Transcript demands secrecy and immediate action.", 45))
         return self.result(ev, ["Verify the operator out of band on a known channel before approving anything."] if ev else [])
 
 
 class PromptInjectionAgent(Agent):
+    """Mission: stop attacker agents injecting instructions into the operator's own AI agents and models."""
     agent_id, name_en, name_ar = "05-prompt-injection", "Prompt Injection Guard", "حارس حقن الأوامر"
     category = "ai-defence"
     PATTERNS = [
@@ -161,6 +164,7 @@ class PromptInjectionAgent(Agent):
 
 
 class SecretLeakAgent(Agent):
+    """Mission: find credentials attacker agents harvest or leak, before they are reused against the site."""
     agent_id, name_en, name_ar = "06-secret-leak", "Secret Leak Scanner", "ماسح تسرّب الأسرار"
     category = "data"
     PATTERNS = [
@@ -189,8 +193,9 @@ class SecretLeakAgent(Agent):
 
 
 class SupplyChainAgent(Agent):
+    """Mission: block poisoned packages and agent skills an attacking framework plants in the supply chain."""
     agent_id, name_en, name_ar = "07-supply-chain", "Supply Chain Guard", "حارس سلسلة التوريد"
-    category = "data"
+    category = "ai-defence"
     POPULAR = ["requests", "numpy", "pandas", "lodash", "express", "react", "django", "flask", "boto3", "tensorflow"]
 
     def analyze(self, ctx: Context):
@@ -226,6 +231,7 @@ class SupplyChainAgent(Agent):
 
 
 class LogForensicsAgent(Agent):
+    """Mission: reconstruct an attacker-agent campaign from the protected site's own logs."""
     agent_id, name_en, name_ar = "08-log-forensics", "Log Forensics Analyst", "محلّل سجلات الأدلة"
     category = "detection"
 
@@ -249,6 +255,7 @@ class LogForensicsAgent(Agent):
 
 
 class HoneypotAgent(Agent):
+    """Mission: trap attacker agents that touch decoys no legitimate visitor or agent should touch."""
     agent_id, name_en, name_ar = "09-honeypot", "Honeypot & Honeytoken Watch", "مراقب الفخاخ الرقمية"
     category = "detection"
 
