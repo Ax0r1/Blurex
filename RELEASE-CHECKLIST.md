@@ -25,8 +25,9 @@ with the owner's go-ahead; CI added by the owner in the GitHub UI.
 - [x] Owner created the GitHub repository Ax0r1/Blurex
 - [x] Owner added the CI workflow file in the GitHub UI
 - [x] First push of this tree to main
-- [ ] Repo description (About gear): "33-agent defensive cyber shield
-      against multi-agent AI hacking frameworks"
+- [x] Repo description (About gear): "33-agent defensive cyber shield
+      against multi-agent AI hacking frameworks" (set by the owner,
+      verified live 2026-12-26)
 - [ ] Repo topics (About gear): cybersecurity, blue-team, waf,
       multi-agent, defensive-security, ai-agents, counter-agent,
       geofence, soc, python

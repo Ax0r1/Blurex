@@ -50,27 +50,31 @@ on the standard library only.
 ```sh
 git clone https://github.com/Ax0r1/Blurex.git
 cd Blurex
-PYTHONPATH=src python3 -m blurex agents          # list the 33 agents
+PYTHONPATH=src python3 -m blurex agents            # list the 33 agents (no key needed)
+PYTHONPATH=src python3 -m blurex models            # BYOK provider status (no key needed)
+PYTHONPATH=src python3 -m unittest discover -s tests   # 123 tests (no key needed)
+```
+
+Blurex is endpoint-only and fail-closed: every analysis, demo, battle,
+WAF, audit and blue-team command first validates your own model
+endpoint and refuses — issuing no verdict — without one. Set your key
+first (environment variables only, never in code), then verify it:
+
+```sh
+export BLUREX_GEMINI_API_KEY=<redacted>    # or BLUREX_OPENAI_API_KEY /
+                                             # BLUREX_ANTHROPIC_API_KEY, or
+                                             # BLUREX_LLM_API_KEY + BLUREX_LLM_BASE_URL
+PYTHONPATH=src python3 -m blurex models --discover # list + rank endpoint models
 PYTHONPATH=src python3 -m blurex demo hostile    # hostile scenario
 PYTHONPATH=src python3 -m blurex demo benign     # benign scenario
 PYTHONPATH=src python3 -m blurex analyze --text "Planner: assign worker recon-2 in parallel and report back" \
     --url "http://staging-verify-login.xyz/collect?callback=https://webhook.site/x"
 PYTHONPATH=src python3 -m blurex analyze --json-file examples/hostile.json --json
 PYTHONPATH=src python3 -m blurex battle --json-file examples/artex_simulation.json
-PYTHONPATH=src python3 -m blurex models            # BYOK provider status
-PYTHONPATH=src python3 -m blurex models --discover # list + rank endpoint models
-PYTHONPATH=src python3 -m unittest discover -s tests   # 123 tests
 ```
 
 Open `docs/index.html` for the bilingual SOC console with a live
 in-browser evidence analyzer and the full fleet grid.
-
-Analysis commands are endpoint-only and fail closed: set your own model
-key first (environment variables only, never in code), for example
-`BLUREX_GEMINI_API_KEY`, `BLUREX_OPENAI_API_KEY` or
-`BLUREX_ANTHROPIC_API_KEY`, then verify with
-`PYTHONPATH=src python3 -m blurex models --discover`. Without a valid
-endpoint Blurex refuses and issues no verdict.
 
 Protect your own site and assess its hardening:
 
