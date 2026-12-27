@@ -246,6 +246,7 @@ class CoreAndCliTests(unittest.TestCase):
             cfg_path.write_text(
                 '[blorex]\nscan_interval_seconds = 30\n'
                 'admin_actors = ["root"]\nwatch_files = ["/etc/passwd"]\n')
+            cfg_path.chmod(0o600)
             config = load_config(cfg_path)
             self.assertEqual(config.scan_interval_seconds, 30)
             self.assertEqual(config.admin_actors, ["root"])

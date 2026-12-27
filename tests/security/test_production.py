@@ -77,6 +77,7 @@ class ProductionExecutionTests(unittest.TestCase):
                 'ipc_enabled=false\n'
                 'response_execution_enabled=true\n'
                 'webguard_log_files=["/var/log/nginx/access.log"]\n')
+            cfg.chmod(0o600)  # Codespaces umask may be world-writable
             config = load_config(cfg)
             self.assertFalse(config.ipc_enabled)
             self.assertTrue(config.response_execution_enabled)
