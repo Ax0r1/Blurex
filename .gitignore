@@ -21,3 +21,15 @@ rules.json
 geo*.csv
 geo*.json
 audit-report*.json
+# BLOREX platform runtime data / evidence (never commit)
+*.db
+*.db-wal
+*.db-shm
+events.jsonl
+checkpoint.json
+checkpoint.key
+source_keys.json
+daemon.lock
+.write.lock
+blorex.toml
+*.tar.gz

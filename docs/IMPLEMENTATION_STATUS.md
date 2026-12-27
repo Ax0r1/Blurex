@@ -2,9 +2,10 @@
 
 Classification per the engineering specification. No capability is
 INDEPENDENTLY_AUDITED or PRODUCTION_VALIDATED. Test evidence:
-340 unittest cases green locally (Python 3.11/3.12 in CI), including
+392 unittest cases green locally (Python 3.11/3.12 in CI), including
 P0 security regression, WAF body/multipart, correlation/identity,
-observability, threat-intel/rule-lifecycle/privacy and fuzz suites.
+observability, threat-intel/rule-lifecycle/privacy, fuzz and BLOREX
+Phase 1 platform suites.
 
 | Capability | Status | Evidence |
 |---|---|---|
@@ -39,6 +40,9 @@ observability, threat-intel/rule-lifecycle/privacy and fuzz suites.
 | Site audit + virtual patching | LAB_VALIDATED | 16/16 planted weaknesses, 0 false on clean dummy |
 | Senior blue team (12 agents) | LAB_VALIDATED | Dummy sites; manual checks labelled |
 | LLM BYOK reasoning | UNIT_TESTED | Fake transports; malformed provider responses fail as ProviderError |
+| BLOREX Phase 1 platform (Core/Sentinel/Event Schema/Storage/Policy) | UNIT_TESTED | `src/blurex/platform/`, `test_platform_phase1` (18 tests); observe-only, decisions execute nothing; see `docs/BLOREX_PHASE1.md` |
+| BLOREX Phase 2 (auth/Intelligence/Policy v2/Endpoint gateway) | UNIT_TESTED | tests/security/test_phase2_security + integration; see docs/BLOREX_PHASE2.md |
+| BLOREX Phases 3-6 (Intelligence/Response/Forensics/AgentGuard/Identity/WebGuard/Firewall Observer/Endpoint/API/dashboard) | NOT_IMPLEMENTED | TODO per master specification; never reported active |
 | Multi-tenancy | NOT_IMPLEMENTED | Single-tenant; documented limitation |
 | Distributed rate limiting / shared ban state | NOT_IMPLEMENTED | Single-node in-memory state |
 | Signed releases / SLSA provenance | NOT_IMPLEMENTED | SBOM exists; signing not implemented |

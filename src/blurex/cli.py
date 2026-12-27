@@ -92,6 +92,12 @@ def _gate() -> int | None:
 
 
 def main(argv: list[str] | None = None) -> int:
+    argv = list(sys.argv[1:] if argv is None else argv)
+    if argv[:1] == ["platform"]:
+        # BLOREX platform layer (Phase 1): offline, observe-only,
+        # no model endpoint required. See docs/BLOREX_PHASE1.md.
+        from .platform.cli import ctl_main
+        return ctl_main(argv[1:])
     parser = argparse.ArgumentParser(prog="blurex", description="Blurex — 33-agent defensive platform")
     sub = parser.add_subparsers(dest="command", required=True)
 

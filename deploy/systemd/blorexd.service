@@ -1,0 +1,44 @@
+[Unit]
+Description=BLOREX daemon (Core + Sentinel + Intelligence, observe-only)
+After=network.target
+Documentation=file:///usr/share/doc/blorex/BLOREX_PHASE2.md
+StartLimitIntervalSec=300
+StartLimitBurst=5
+
+[Service]
+Type=simple
+# Dedicated unprivileged user; create with:
+#   sudo useradd --system --home /var/lib/blorex --shell /usr/sbin/nologin blorex
+User=blorex
+Group=blorex
+ExecStart=/usr/local/bin/blorexd --config /etc/blorex/blorex.toml
+Restart=on-failure
+RestartSec=5
+# Least privilege: Sentinel only reads /proc, watched files and logs.
+# Phase 2 needs no network (endpoint gateway is opt-in; if enabled,
+# add AF_INET/AF_INET6 to RestrictAddressFamilies deliberately).
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+ProtectHostname=true
+ProtectClock=true
+LockPersonality=true
+RestrictRealtime=true
+RestrictAddressFamilies=AF_UNIX
+CapabilityBoundingSet=
+AmbientCapabilities=
+UMask=0077
+StateDirectory=blorex
+LogsDirectory=blorex
+ReadWritePaths=/var/lib/blorex /var/log/blorex
+# To let Sentinel read failed logins, add the user to the adm group:
+#   sudo usermod -aG adm blorex
+SupplementaryGroups=adm
+
+[Install]
+WantedBy=multi-user.target

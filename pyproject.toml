@@ -12,6 +12,8 @@ dependencies = []
 
 [project.scripts]
 blurex = "blurex.cli:main"
+blorexctl = "blurex.platform.cli:ctl_main"
+blorexd = "blurex.platform.cli:daemon_main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

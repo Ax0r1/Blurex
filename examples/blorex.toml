@@ -1,0 +1,9 @@
+# BLOREX platform configuration (Phase 1)
+[blorex]
+# data_dir = "/var/lib/blorex"        # default; user install uses ~/.local/share/blorex
+scan_interval_seconds = 60
+retention_days = 90
+autonomous = false                    # true = pre-approved policies may act when admin absent (execution is Phase 3)
+endpoint_enabled = false              # AI endpoint is optional; core works fully offline
+admin_actors = []                     # e.g. ["root", "muhammed"] - never auto-restricted
+watch_files = []                      # e.g. ["/etc/passwd", "/etc/ssh/sshd_config"]
