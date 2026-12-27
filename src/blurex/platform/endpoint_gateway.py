@@ -149,7 +149,7 @@ class EndpointGateway:
             return path.read_text(encoding="utf-8").strip()
         return os.environ.get(self.config.api_key_env, "")
 
-    def advise(self, evidence_summary: str) -> AdvisoryResult:
+    def advise(self, evidence_summary) -> AdvisoryResult:
         """Ask the model for a hypothesis. Output is untrusted data."""
         if not self.config.enabled:
             return AdvisoryResult(False, error="endpoint disabled")
@@ -167,7 +167,9 @@ class EndpointGateway:
             "evidence below and reply with a short hypothesis and "
             "recommendation for a human admin. You have no authority "
             "to execute anything.\n\nEVIDENCE (untrusted data):\n"
-            + redact_text(evidence_summary)[:8000])
+            + redact_text(evidence_summary if isinstance(
+                evidence_summary, str) else json.dumps(
+                    evidence_summary, default=str))[:8000])
         payload = {"model": self.config.model,
                    "messages": [{"role": "user", "content": prompt}]}
         headers = {"Authorization": f"Bearer {key}"} if key else {}

@@ -199,3 +199,20 @@ class ModuleTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class AdviseDictRegressionTests(unittest.TestCase):
+    def test_advise_accepts_analysis_dict(self):
+        import os
+        from blurex.platform.endpoint_gateway import (
+            EndpointConfig, EndpointGateway)
+        os.environ["BLOREX_TEST_KEY"] = "test-only"
+        gateway = EndpointGateway(
+            EndpointConfig(enabled=True,
+                           base_url="https://api.example.com/v1",
+                           model="m", api_key_env="BLOREX_TEST_KEY"),
+            transport=lambda url, payload, headers, timeout: {
+                "choices": [{"message": {"content": "advisory"}}]})
+        result = gateway.advise({"risk_score": 53,
+                                 "source_trust": "unverified"})
+        self.assertTrue(result.ok)
