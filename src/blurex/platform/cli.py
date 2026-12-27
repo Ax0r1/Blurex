@@ -90,6 +90,10 @@ def ctl_main(argv: list[str] | None = None) -> int:
     p_dash = sub.add_parser("dashboard", help="Serve local dashboard (loopback)")
     _add_common(p_dash)
     p_dash.add_argument("--port", type=int, default=8787)
+    p_web = sub.add_parser("webguard-analyze",
+                           help="Analyse a web access log file")
+    _add_common(p_web)
+    p_web.add_argument("logfile")
     p_policy = sub.add_parser(
         "policy-check",
         help="Ask the Policy Engine about a hypothetical event "
@@ -188,6 +192,12 @@ def ctl_main(argv: list[str] | None = None) -> int:
             result = _Store.verify_backup(args.directory)
             print(json.dumps(result, indent=2))
             return 0 if result["ok"] else 1
+        if args.command == "webguard-analyze":
+            text = Path(args.logfile).read_text(
+                encoding="utf-8", errors="replace")[:5_000_000]
+            result = core.analyze_web_log(text)
+            print(json.dumps(result["summary"], indent=2))
+            return 0
         if args.command == "dashboard":
             from .dashboard import serve
             server = serve(core, port=args.port)
@@ -217,7 +227,7 @@ def ctl_main(argv: list[str] | None = None) -> int:
 
 def daemon_main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
-        prog="blorexd", description="BLOREX daemon (Phase 1, observe-only)")
+        prog="blorexd", description="BLOREX daemon (observe-only, IPC + Sentinel)")
     _add_common(parser)
     parser.add_argument("--once", action="store_true",
                         help="Run one scan and exit (testing)")
@@ -251,8 +261,15 @@ def daemon_main(argv: list[str] | None = None) -> int:
     signal.signal(signal.SIGTERM, _stop)
     signal.signal(signal.SIGINT, _stop)
     core.start()
+    ipc_server = None
+    if config.ipc_enabled:
+        from .ipc import EventSocketServer
+        ipc_server = EventSocketServer(
+            core.store.data_dir / "events.sock", core.ipc_handler)
+        ipc_server.start()
     print(f"blorexd running: data_dir={core.store.data_dir} "
-          f"interval={config.scan_interval_seconds}s observe-only",
+          f"interval={config.scan_interval_seconds}s observe-only "
+          f"ipc={'on' if ipc_server else 'off'}",
           flush=True)
     try:
         while not stopping["flag"]:
@@ -268,9 +285,30 @@ def daemon_main(argv: list[str] | None = None) -> int:
                     break
                 time.sleep(1)
     finally:
+        if ipc_server is not None:
+            ipc_server.stop()
         core.stop()
         core.close()
         print("blorexd stopped", flush=True)
+    return 0
+
+
+def dashboard_main(argv: list[str] | None = None) -> int:
+    """blorex-dashboard entry point (loopback only)."""
+    parser = argparse.ArgumentParser(prog="blorex-dashboard")
+    _add_common(parser)
+    parser.add_argument("--port", type=int, default=8787)
+    args = parser.parse_args(argv)
+    core = _core(args)
+    from .dashboard import serve
+    server = serve(core, port=args.port)
+    print(f"dashboard on http://127.0.0.1:{args.port} (loopback only)")
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        server.shutdown()
+    finally:
+        core.close()
     return 0
 
 

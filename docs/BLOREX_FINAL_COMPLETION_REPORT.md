@@ -22,3 +22,17 @@ Tests: 403 passed, 0 failed (baseline 392). Alpha, not
 production-ready. Remaining risks: checkpoint key+data control,
 lying authenticated source, polling blind spot, no independent
 audit, CI after final push to verify, dedicated-user VM install.
+
+## Final mission corrections (2026-12-27, subagent-audited)
+- Intelligence trust isolation v2: unrelated trusted elevated/normal
+  events cannot lift unverified cap or confidence; mixed-trust
+  labelled; bonuses trust-weighted; claimed-uid correlation removed.
+- Timestamp NameError fixed; invalid/NaN/inf/future timestamps
+  recorded as limitations, never crash. Replay dedup by content.
+- Endpoint SSRF: named metadata/private/nip.io/encoded-IP
+  destinations rejected; transport uses blurex.ssrf pinned_fetch
+  (DNS pinning, no env proxy, no redirects).
+- IPC wired into daemon lifecycle (events.sock, clean stop);
+  blorex-dashboard entry point added; install.sh venv/PEP668-safe.
+- AgentGuard/Identity/WebGuard connected to Core pipeline.
+- Final: 406 tests OK. Still Alpha, not production-ready.

@@ -31,8 +31,31 @@ class TrustIsolationTests(unittest.TestCase):
                             trust_status="trusted_local")
         analysis = IntelligenceEngine().analyze(hostile + [trusted_normal])
         self.assertLessEqual(analysis.risk_score, 59)
-        self.assertEqual(analysis.source_trust, "unverified")
+        self.assertIn(analysis.source_trust, ("unverified", "mixed"))
+        # Unrelated trusted ELEVATED event must not lift the cap either.
+        lifted = IntelligenceEngine().analyze(hostile + [ev(
+            "unrelated", risk_score=50, confidence=1.0,
+            trust_status="trusted_local", actor="uid=9999")])
+        self.assertLessEqual(lifted.risk_score, 59)
         self.assertTrue(any("mixed-trust" in n
+                            for n in analysis.limitations))
+
+    def test_invalid_timestamps_no_crash(self):
+        import math
+        for ts in (0, -5, float("inf"), float("nan"), 99999999999):
+            analysis = IntelligenceEngine().analyze([ev(
+                "x", risk_score=90, confidence=0.9, timestamp=ts)])
+            self.assertTrue(any("timestamp" in n
+                                for n in analysis.limitations), ts)
+            IntelligenceEngine().correlate([ev(
+                "x", risk_score=90, timestamp=ts)])
+
+    def test_replay_fresh_ids_deduped(self):
+        replay = [ev("same", risk_score=90, confidence=0.95,
+                     trust_status="unverified", timestamp=1700000000)
+                  for _ in range(6)]
+        analysis = IntelligenceEngine().analyze(replay)
+        self.assertTrue(any("duplicate" in n
                             for n in analysis.limitations))
 
     def test_baseline_poisoning_guard(self):
@@ -47,7 +70,15 @@ class EndpointUrlTests(unittest.TestCase):
         for good in ("https://api.example.com/v1",
                      "http://localhost:8080/v1",
                      "http://127.0.0.1/v1"):
-            validate_endpoint_url(good)
+            validate_endpoint_url(good, resolve_dns=False)
+        # SSRF named destinations (full DNS validation).
+        for ssrf in ("https://169.254.169.254/latest/meta-data",
+                     "https://10.0.0.1", "https://192.168.1.1",
+                     "https://127.0.0.1.nip.io", "https://2130706433",
+                     "https://[::ffff:127.0.0.1]",
+                     "https://metadata.google.internal"):
+            with self.assertRaises(ValueError, msg=ssrf):
+                validate_endpoint_url(ssrf)
         for bad in ("http://api.example.com/v1",
                     "https://user:pass@api.example.com/v1",
                     "ftp://api.example.com",

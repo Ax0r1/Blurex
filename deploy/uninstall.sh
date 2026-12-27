@@ -1,11 +1,12 @@
 #!/bin/sh
-# BLOREX uninstall: stops service, removes unit+package.
-# Evidence/data in /var/lib/blorex is KEPT unless --purge-data is given.
+# BLOREX uninstall. Data kept unless --purge-data.
 set -eu
 systemctl disable --now blorexd 2>/dev/null || true
 rm -f /etc/systemd/system/blorexd.service
-systemctl daemon-reload
-python3 -m pip uninstall -y blurex || true
+systemctl daemon-reload || true
+rm -f /usr/local/bin/blurex /usr/local/bin/blorexctl \
+      /usr/local/bin/blorexd /usr/local/bin/blorex-dashboard
+rm -rf /opt/blorex
 if [ "${1:-}" = "--purge-data" ]; then
   rm -rf /var/lib/blorex /var/log/blorex /etc/blorex
   echo "Data purged."

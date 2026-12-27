@@ -14,6 +14,7 @@ dependencies = []
 blurex = "blurex.cli:main"
 blorexctl = "blurex.platform.cli:ctl_main"
 blorexd = "blurex.platform.cli:daemon_main"
+blorex-dashboard = "blurex.platform.cli:dashboard_main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

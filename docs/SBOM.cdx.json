@@ -39,7 +39,7 @@
         "value": "generated from pyproject.toml; an empty component list means no third-party runtime dependencies are declared"
       }
     ],
-    "timestamp": "2026-12-27T08:53:58Z",
+    "timestamp": "2026-12-27T09:07:22Z",
     "tools": [
       {
         "name": "tools/sbom.py",

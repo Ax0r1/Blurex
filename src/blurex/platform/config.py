@@ -30,6 +30,8 @@ class PlatformConfig:
     autonomous: bool = False
     admin_actors: list[str] = field(default_factory=list)
     watch_files: list[str] = field(default_factory=list)
+    ipc_enabled: bool = True
+    webguard_log_files: list[str] = field(default_factory=list)
     endpoint_enabled: bool = False   # AI endpoint is optional, off default
     endpoint_base_url: str = ""
     endpoint_model: str = ""

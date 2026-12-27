@@ -72,8 +72,7 @@ class Core:
     # -- lifecycle ------------------------------------------------------
     def start(self) -> None:
         self._started_at = time.time()
-        for module in ("core", "sentinel", "storage", "policy",
-                       "intelligence"):
+        for module in MODULE_VERSIONS:
             self.store.set_module_state(
                 module, "running", f"version {MODULE_VERSIONS[module]}")
         event = SecurityEvent(
@@ -86,8 +85,7 @@ class Core:
         self.ingest(event, proof=self.auth.sign_local(event, "core"))
 
     def stop(self) -> None:
-        for module in ("core", "sentinel", "storage", "policy",
-                       "intelligence"):
+        for module in MODULE_VERSIONS:
             self.store.set_module_state(module, "stopped", "")
         self._started_at = None
 
@@ -103,6 +101,7 @@ class Core:
         """Verify trust, store, decide, record. Sender trust fields
         in the event object are reset by assign_trust."""
         self.auth.assign_trust(event, proof=proof)
+        self.identity.observe(event)
         self.store.record_event(event)
         decision = self.policy.decide(event).to_dict()
         self.store.record_decision(decision)
@@ -197,6 +196,23 @@ class Core:
                     proof=self.auth.sign_local(failure, "core"))
         return {"ok": False, "error": result.error,
                 "usage": result.usage}
+
+    def validate_agent_tool_call(self, agent_id: str, tool: str,
+                                 context: str = "") -> dict[str, Any]:
+        allowed, reason, event = self.agentguard.validate_tool_call(
+            agent_id, tool, context)
+        decision = self.ingest(
+            event, proof=self.auth.sign_local(event, "agentguard"))
+        return {"allowed": allowed, "reason": reason,
+                "decision": decision}
+
+    def analyze_web_log(self, text: str) -> dict[str, Any]:
+        from .webguard import analyze_requests, parse_access_log
+        summary, events = analyze_requests(parse_access_log(text))
+        decisions = [self.ingest(
+            event, proof=self.auth.sign_local(event, "webguard"))
+            for event in events]
+        return {"summary": summary, "decisions": decisions}
 
     def firewall_status(self) -> dict[str, Any]:
         return _observe_firewall()

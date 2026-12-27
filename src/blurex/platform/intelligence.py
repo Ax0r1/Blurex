@@ -10,6 +10,7 @@ high-risk conclusion.
 from __future__ import annotations
 
 import hashlib
+import math
 import re
 import statistics
 import time
@@ -110,18 +111,18 @@ class IntelligenceEngine:
 
     # -- correlation ------------------------------------------------------
     def correlate(self, events: list[SecurityEvent]) -> list[Correlation]:
-        if any(e.timestamp <= 0 or e.timestamp > time.time() + 86400
-               for e in events):
-            limitations.append("invalid/future timestamps present; "
-                               "ordering of those events is unreliable")
-        ordered = sorted(events, key=lambda e: e.timestamp)
+        # Invalid timestamps never crash correlation; they sort first
+        # and analyze() reports them as a limitation.
+        ordered = sorted(events, key=lambda e: e.timestamp
+                         if e.timestamp and e.timestamp > 0 else 0)
         groups: dict[str, list[SecurityEvent]] = defaultdict(list)
         for event in ordered:
             key = _event_key(event)
             if key["pid"]:
                 groups[f"process pid={key['pid']}"].append(event)
-            if key["uid"]:
-                groups[f"user uid={key['uid']}"].append(event)
+            if key["uid"] and event.authenticated_actor:
+                groups[f"user uid={key['uid']} (authenticated)"].append(
+                    event)
         correlations: list[Correlation] = []
         for name, group in groups.items():
             risky = [e for e in group if e.risk_score >= 25]
@@ -208,12 +209,44 @@ class IntelligenceEngine:
                 evidence_refs=[], reasoning="empty input window",
                 limitations=limitations + ["no data is not proof of "
                                            "safety"])
+        if any(not isinstance(e.timestamp, (int, float))
+               or not math.isfinite(e.timestamp)
+               or e.timestamp <= 0
+               or e.timestamp > time.time() + 86400 for e in events):
+            limitations.append("invalid/future timestamps present; "
+                               "ordering of those events is unreliable")
         ordered = sorted(events, key=lambda e: e.timestamp)
         # Deduplicate by event id (duplicate delivery != repetition).
-        unique = list({e.event_id: e for e in ordered}.values())
-        if len(unique) != len(ordered):
+        seen_ids: dict[str, SecurityEvent] = {}
+        unique = []
+        for event in ordered:
+            prior = seen_ids.get(event.event_id)
+            if prior is not None:
+                if prior.digest() != event.digest():
+                    limitations.append(
+                        "conflicting duplicate event_id ignored "
+                        "(integrity problem); first copy retained")
+                continue
+            seen_ids[event.event_id] = event
+            unique.append(event)
+        # Replay with fresh ids but identical content+timestamp.
+        seen_content: set[str] = set()
+        deduped = []
+        for event in unique:
+            key = hashlib.sha256(
+                f"{event.module}|{event.category}|{event.title}|"
+                f"{event.claimed_actor}|{event.subject}|"
+                f"{event.risk_score}|{event.timestamp}".encode()
+            ).hexdigest()
+            if key in seen_content:
+                continue
+            seen_content.add(key)
+            deduped.append(event)
+        if len(deduped) != len(ordered):
             limitations.append(
-                f"{len(ordered) - len(unique)} duplicate events ignored")
+                f"{len(ordered) - len(deduped)} duplicate/replayed "
+                "events ignored")
+        unique = deduped
         correlations = self.correlate(unique)
         anomalies = self.anomalies(unique)
         trusts = [TRUST_WEIGHT.get(e.trust_status, 0.4) for e in unique]
@@ -221,10 +254,17 @@ class IntelligenceEngine:
                     for e, t in zip(unique, trusts)]
         peak = max(weighted) if weighted else 0
         elevated = [e for e in unique if e.risk_score >= 45]
-        repetition_bonus = min(15, 3 * max(0, len(elevated) - 1))
-        correlation_bonus = 10 if any(
-            "behaviour chain" in c.reason for c in correlations) else \
-            5 if correlations else 0
+        weighted_repetition = sum(
+            TRUST_WEIGHT.get(e.trust_status, 0.4) for e in elevated)
+        repetition_bonus = min(15, int(3 * max(0.0,
+                                               weighted_repetition - 1)))
+        chain = [c for c in correlations
+                 if "behaviour chain" in c.reason]
+        correlation_bonus = 10 if chain else 5 if correlations else 0
+        if correlations and elevated and max(
+                TRUST_WEIGHT.get(e.trust_status, 0.4)
+                for e in elevated) <= TRUST_WEIGHT["unverified"]:
+            correlation_bonus = min(correlation_bonus, 3)
         anomaly_bonus = min(10, 5 * len(anomalies))
         risk = int(max(0, min(100, peak + repetition_bonus
                               + correlation_bonus + anomaly_bonus)))
@@ -232,25 +272,42 @@ class IntelligenceEngine:
         # Trust isolation (2.1): only trust of ELEVATED evidence counts.
         # An unrelated trusted normal event must not lift unverified
         # hostile-looking evidence; AI advisory never lifts trust.
-        elevated_trusts = [TRUST_WEIGHT.get(e.trust_status, 0.4)
-                           for e in elevated]
-        best_trust = max(elevated_trusts) if elevated_trusts else 0
-        trust_kinds = {e.trust_status for e in unique}
-        if len(trust_kinds) > 1:
+        trust_kinds = {e.trust_status for e in elevated}
+        all_trust_kinds = {e.trust_status for e in unique}
+        if len(all_trust_kinds) > 1:
             limitations.append(
-                "mixed-trust evidence: " + ", ".join(sorted(trust_kinds))
+                "mixed-trust evidence: "
+                + ", ".join(sorted(all_trust_kinds))
                 + "; trust assessed per event/chain, never inherited")
-        if elevated and best_trust <= TRUST_WEIGHT["unverified"]:
-            risk = min(risk, 59)
-            limitations.append(
-                "risk capped: no authenticated/trusted source in window")
-        confidence = round(
-            min(0.95, statistics.mean(
-                [e.confidence * t for e, t in zip(unique, trusts)])
-                + 0.05 * len(correlations)), 3) if unique else 0.5
-        source_trust = (max(elevated, key=lambda e: TRUST_WEIGHT.get(
-            e.trust_status, 0)).trust_status if elevated else
-            "unverified")
+        # Isolation: unverified evidence alone caps at 59. A trusted
+        # event only raises risk by its OWN trusted score, never by
+        # lifting unverified evidence.
+        trusted_elevated = [e for e in elevated if e.trust_status in
+                            ("trusted_local", "authenticated")]
+        untrusted_elevated = [e for e in elevated
+                              if e not in trusted_elevated]
+        if untrusted_elevated:
+            trusted_score = 0
+            if trusted_elevated:
+                trusted_score = int(max(
+                    e.risk_score * e.confidence for e in trusted_elevated)
+                    + min(15, 3 * max(0, len(trusted_elevated) - 1)))
+            risk = max(min(risk, 59), min(trusted_score, 100))
+            if risk <= 59:
+                limitations.append(
+                    "risk capped: unverified evidence cannot exceed 59 "
+                    "regardless of unrelated trusted events")
+        confidence_basis = elevated if elevated else unique
+        confidence = round(min(0.95, statistics.mean(
+            [e.confidence * TRUST_WEIGHT.get(e.trust_status, 0.4)
+             for e in confidence_basis])
+            + 0.05 * len(correlations)), 3) if confidence_basis else 0.5
+        if not elevated:
+            source_trust = "unverified"
+        elif len(trust_kinds) > 1:
+            source_trust = "mixed"
+        else:
+            source_trust = elevated[0].trust_status
         top = max(unique, key=lambda e: e.risk_score)
         if risk >= 75:
             hypothesis = ("possible multi-step hostile behaviour "

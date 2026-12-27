@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased — Final mission corrections
+
+- Intelligence trust isolation v2 + timestamp NameError fix +
+  replay dedup; endpoint SSRF pinned transport; IPC in daemon
+  lifecycle; blorex-dashboard entry; venv/PEP668 install;
+  AgentGuard/Identity/WebGuard wired into Core. 406 tests green.
+
 ## Unreleased — BLOREX Master Completion (Alpha)
 
 - Phase 2.1: intelligence trust isolation, IPC module restriction,

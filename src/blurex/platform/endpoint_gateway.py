@@ -16,6 +16,8 @@ import os
 import re
 import time
 import urllib.error
+import ipaddress
+import socket
 import urllib.request
 from urllib.parse import urlparse
 from dataclasses import dataclass, field
@@ -27,25 +29,48 @@ from .events import SecurityEvent, redact_text
 Transport = Callable[[str, dict, dict, float], dict]
 
 
-def validate_endpoint_url(url: str) -> None:
-    """Strict endpoint URL validation (2.1)."""
+def validate_endpoint_url(url: str, resolve_dns: bool = True) -> None:
+    """SSRF-safe endpoint validation via blurex.ssrf (DNS pinning
+    policy, metadata/private/link-local refusal, encoded-IP forms).
+    Loopback http literal is the only private exception (local model).
+    """
+    from ..ssrf import SsrfError, validate_outbound_url
     try:
         parsed = urlparse(url)
-        port = parsed.port  # raises on invalid port
+        port = parsed.port
     except ValueError as exc:
         raise ValueError(f"malformed endpoint URL: {exc}") from exc
-    if parsed.scheme not in ("https", "http"):
-        raise ValueError("endpoint scheme must be https (or loopback http)")
     if parsed.username or parsed.password:
         raise ValueError("credentials embedded in endpoint URL refused")
-    host = (parsed.hostname or "").lower()
-    if not host or "_" in host or host.startswith(".") or ".." in host:
-        raise ValueError("invalid endpoint hostname")
-    loopback = host in ("localhost", "127.0.0.1", "::1")
-    if parsed.scheme == "http" and not loopback:
-        raise ValueError("public http endpoint refused; use https")
-    if port is not None and not (1 <= port <= 65535):
-        raise ValueError("invalid endpoint port")
+    host = (parsed.hostname or "").lower().rstrip(".")
+    if parsed.scheme == "http":
+        if host not in ("localhost", "127.0.0.1", "::1"):
+            raise ValueError("public http endpoint refused; use https")
+        if port is not None and not (1 <= port <= 65535):
+            raise ValueError("invalid endpoint port")
+        return
+    if parsed.scheme != "https":
+        raise ValueError("endpoint scheme must be https (or loopback http)")
+    if not resolve_dns:
+        # Offline structural check: literal IPs still fully checked by
+        # resolving through a resolver that echoes the literal; names
+        # are checked at call time when DNS is available.
+        try:
+            ip = ipaddress.ip_address(host)
+        except ValueError:
+            if host in ("localhost",) or host.endswith(".localhost") \
+                    or host == "metadata.google.internal":
+                raise ValueError("internal endpoint hostname refused")
+            return
+        if ip.is_private or ip.is_loopback or ip.is_link_local \
+                or ip.is_multicast or ip.is_reserved or ip.is_unspecified:
+            raise ValueError("endpoint IP is non-public")
+        return
+    try:
+        validate_outbound_url(url, allowed_schemes=("https",),
+                              allow_private=False)
+    except SsrfError as exc:
+        raise ValueError(str(exc)) from exc
 
 
 @dataclass
@@ -64,22 +89,29 @@ class EndpointConfig:
         if not (0 <= self.max_retries <= 5):
             raise ValueError("endpoint max_retries must be 0..5")
         if self.enabled:
-            validate_endpoint_url(self.base_url)
+            # Structural/literal check at config time (offline-safe);
+            # full DNS+pinning enforced by pinned transport per call.
+            validate_endpoint_url(self.base_url, resolve_dns=False)
 
 
-def _urllib_transport(url: str, payload: dict, headers: dict,
+def _pinned_transport(url: str, payload: dict, headers: dict,
                       timeout: float) -> dict:
-    request = urllib.request.Request(
-        url, data=json.dumps(payload).encode(),
+    """Connect only to DNS-pinned validated IPs (no rebinding, no
+    env-proxy rerouting, redirects never followed)."""
+    from ..ssrf import pinned_fetch
+    parsed = urlparse(url)
+    loopback = (parsed.hostname or "").lower() in (
+        "localhost", "127.0.0.1", "::1")
+    response = pinned_fetch(
+        url, method="POST",
         headers={"Content-Type": "application/json", **headers},
-        method="POST")
-    class _NoRedirect(urllib.request.HTTPRedirectHandler):
-        def redirect_request(self, *a, **k):
-            return None  # redirects refused: destination must be explicit
-    opener = urllib.request.build_opener(_NoRedirect)
-    with opener.open(request, timeout=timeout) as response:
-        return json.loads(response.read(1024 * 1024).decode(
-            "utf-8", errors="replace"))
+        body=json.dumps(payload).encode(), timeout=timeout,
+        max_response_bytes=1024 * 1024,
+        allowed_schemes=("http", "https") if loopback else ("https",),
+        allow_private=loopback, follow_redirects=False)
+    if response.status >= 400:
+        raise RuntimeError(f"endpoint HTTP {response.status}")
+    return json.loads(response.body.decode("utf-8", errors="replace"))
 
 
 _INSTRUCTION = re.compile(
@@ -103,7 +135,7 @@ class EndpointGateway:
                  transport: Transport | None = None) -> None:
         config.validate()
         self.config = config
-        self.transport = transport or _urllib_transport
+        self.transport = transport or _pinned_transport
         self.usage = {"calls": 0, "failures": 0, "last_error": "",
                       "last_call_at": 0.0}
 
@@ -125,6 +157,11 @@ class EndpointGateway:
             key = self._api_key()
         except (OSError, ValueError) as exc:
             return AdvisoryResult(False, error=f"key unavailable: {exc}")
+        try:
+            validate_endpoint_url(self.config.base_url,
+                                  resolve_dns=False)
+        except ValueError as exc:
+            return AdvisoryResult(False, error=f"endpoint refused: {exc}")
         prompt = (
             "You are an advisory security analyst. Analyse only the "
             "evidence below and reply with a short hypothesis and "

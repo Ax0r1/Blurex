@@ -46,3 +46,39 @@ class MasterIntegrationTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class DaemonIpcLifecycleTests(unittest.TestCase):
+    def test_daemon_starts_ipc_and_stops_clean(self):
+        import os
+        import subprocess
+        import time
+        from blurex.platform import SecurityEvent
+        from blurex.platform.ipc import send_event
+        with tempfile.TemporaryDirectory() as tmp:
+            env = dict(os.environ)
+            env["PYTHONPATH"] = str(
+                Path(__file__).resolve().parents[2] / "src")
+            proc = subprocess.Popen(
+                [sys.executable, "-c",
+                 "from blurex.platform.cli import daemon_main; "
+                 f"raise SystemExit(daemon_main(['--data-dir', {tmp!r}, "
+                 "'--interval', '5']))"],
+                env=env, stdout=subprocess.PIPE,
+                stderr=subprocess.STDOUT, text=True)
+            try:
+                sock = Path(tmp) / "events.sock"
+                for _ in range(50):
+                    if sock.exists():
+                        break
+                    time.sleep(0.1)
+                self.assertTrue(sock.exists(), "daemon IPC socket missing")
+                reply = send_event(sock, SecurityEvent(
+                    module="sentinel", category="process",
+                    title="ipc lifecycle probe").to_dict())
+                self.assertTrue(reply["accepted"])
+            finally:
+                proc.terminate()
+                out, _ = proc.communicate(timeout=15)
+            self.assertIn("ipc=on", out)
+            self.assertFalse((Path(tmp) / "events.sock").exists())
