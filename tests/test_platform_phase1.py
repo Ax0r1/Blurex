@@ -219,7 +219,7 @@ class CoreAndCliTests(unittest.TestCase):
             self.assertTrue(all(not d["executable"] for d in decisions))
             status = core.status()
             self.assertTrue(status["evidence_chain_ok"])
-            self.assertIn("TODO", status["modules"]["agentguard"])
+            self.assertEqual(status["modules"]["agentguard"], "4.0.0")  # Phase 4 implemented
             self.assertFalse(status["endpoint_enabled"])
             core.stop()
             core.close()

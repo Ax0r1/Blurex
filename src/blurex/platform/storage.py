@@ -465,6 +465,48 @@ class EventStore:
                 self._db.rollback()
                 return False
 
+    def backup_to(self, destination) -> dict:
+        """Consistent backup: checkpoint WAL, copy files, hash them."""
+        import hashlib as _hashlib
+        import shutil as _shutil
+        dest = Path(destination)
+        dest.mkdir(parents=True, exist_ok=False)
+        os.chmod(dest, 0o700)
+        with self._locked():
+            self._db.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+            manifest = {}
+            for name in ("blorex.db", "events.jsonl", "checkpoint.json"):
+                source = self.data_dir / name
+                if source.exists():
+                    target = dest / name
+                    _shutil.copyfile(source, target)
+                    os.chmod(target, 0o600)
+                    manifest[name] = _hashlib.sha256(
+                        target.read_bytes()).hexdigest()
+            # Keys are NOT backed up with evidence by default: key
+            # separation. Operator must back up keys separately.
+            (dest / "manifest.json").write_text(
+                json.dumps(manifest, indent=2), encoding="utf-8")
+            os.chmod(dest / "manifest.json", 0o600)
+        return {"backup": str(dest), "files": manifest,
+                "keys_included": False}
+
+    @staticmethod
+    def verify_backup(directory) -> dict:
+        import hashlib as _hashlib
+        dest = Path(directory)
+        manifest = json.loads(
+            (dest / "manifest.json").read_text(encoding="utf-8"))
+        results = {}
+        for name, expected in manifest.items():
+            target = dest / name
+            if target.is_symlink() or not target.is_file():
+                results[name] = False
+                continue
+            results[name] = _hashlib.sha256(
+                target.read_bytes()).hexdigest() == expected
+        return {"ok": all(results.values()), "files": results}
+
     # -- retention --------------------------------------------------------
     def prune(self, retention_days: int) -> int:
         """Delete SQLite events older than retention. The JSONL evidence

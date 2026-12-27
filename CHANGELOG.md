@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased — BLOREX Master Completion (Alpha)
+
+- Phase 2.1: intelligence trust isolation, IPC module restriction,
+  strict endpoint URL validation + no redirects, key rotation/revocation.
+- Phase 3: Response simulation with bound human approval, Forensics.
+- Phase 4: AgentGuard tool validation, Identity tracker.
+- Phase 5: WebGuard log analysis, read-only Firewall Observer.
+- Phase 6: loopback dashboard (real data), completed CLI,
+  backup/restore-verify, install/uninstall scripts, SBOM.
+- Rust contracts/test vectors (toolchain absent, not claimed).
+- 403 tests green.
+
 ## Unreleased — BLOREX Phase 2
 
 - Event source authentication: schema v2 claimed vs authenticated

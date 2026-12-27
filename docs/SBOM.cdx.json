@@ -1,0 +1,54 @@
+{
+  "bomFormat": "CycloneDX",
+  "components": [],
+  "dependencies": [
+    {
+      "dependsOn": [],
+      "ref": "pkg:pypi/blurex@1.0.0"
+    }
+  ],
+  "metadata": {
+    "component": {
+      "bom-ref": "pkg:pypi/blurex@1.0.0",
+      "description": "Blurex \u2014 33 defensive agents against multi-agent hacking frameworks",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "name": "blurex",
+      "properties": [
+        {
+          "name": "blurex:runtime-dependencies",
+          "value": "0"
+        },
+        {
+          "name": "blurex:python-requires",
+          "value": ">=3.11"
+        }
+      ],
+      "purl": "pkg:pypi/blurex@1.0.0",
+      "type": "application",
+      "version": "1.0.0"
+    },
+    "properties": [
+      {
+        "name": "blurex:sbom-note",
+        "value": "generated from pyproject.toml; an empty component list means no third-party runtime dependencies are declared"
+      }
+    ],
+    "timestamp": "2026-12-27T08:53:58Z",
+    "tools": [
+      {
+        "name": "tools/sbom.py",
+        "vendor": "Blurex",
+        "version": "1.0"
+      }
+    ]
+  },
+  "serialNumber": "urn:uuid:5bd2064d-fa2b-5bc7-9e34-06574d165f12",
+  "specVersion": "1.5",
+  "version": 1
+}

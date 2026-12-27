@@ -71,6 +71,25 @@ def ctl_main(argv: list[str] | None = None) -> int:
         "analyze", help="Local Intelligence over recent events (offline)")
     _add_common(p_analyze)
     p_analyze.add_argument("--limit", type=int, default=200)
+    for name, help_text in (
+            ("modules", "Module versions and states"),
+            ("health", "Health diagnostics"),
+            ("diagnostics", "Full diagnostics (status+chain+consistency)"),
+            ("endpoint-status", "Endpoint gateway status/usage"),
+            ("forensics", "Incident report (timeline/decisions/chain)"),
+            ("sources", "List registered source ids (no secrets)")):
+        sub_parser = sub.add_parser(name, help=help_text)
+        _add_common(sub_parser)
+    p_backup = sub.add_parser("backup", help="Backup evidence (keys excluded)")
+    _add_common(p_backup)
+    p_backup.add_argument("destination")
+    p_restore = sub.add_parser(
+        "restore-verify", help="Verify a backup manifest (no overwrite)")
+    _add_common(p_restore)
+    p_restore.add_argument("directory")
+    p_dash = sub.add_parser("dashboard", help="Serve local dashboard (loopback)")
+    _add_common(p_dash)
+    p_dash.add_argument("--port", type=int, default=8787)
     p_policy = sub.add_parser(
         "policy-check",
         help="Ask the Policy Engine about a hypothetical event "
@@ -144,6 +163,40 @@ def ctl_main(argv: list[str] | None = None) -> int:
         if args.command == "decisions":
             print(json.dumps(core.store.recent_decisions(args.limit),
                              indent=2, ensure_ascii=False))
+            return 0
+        if args.command in ("modules", "health", "diagnostics"):
+            print(json.dumps(core.status(), indent=2,
+                             ensure_ascii=False))
+            return 0
+        if args.command == "endpoint-status":
+            print(json.dumps({"enabled": core.config.endpoint_enabled,
+                              "usage": core.endpoint.usage}, indent=2))
+            return 0
+        if args.command == "forensics":
+            from .forensics import report_json
+            print(report_json(core.store))
+            return 0
+        if args.command == "sources":
+            print(json.dumps(core.keys.list_sources(), indent=2))
+            return 0
+        if args.command == "backup":
+            print(json.dumps(core.store.backup_to(args.destination),
+                             indent=2))
+            return 0
+        if args.command == "restore-verify":
+            from .storage import EventStore as _Store
+            result = _Store.verify_backup(args.directory)
+            print(json.dumps(result, indent=2))
+            return 0 if result["ok"] else 1
+        if args.command == "dashboard":
+            from .dashboard import serve
+            server = serve(core, port=args.port)
+            print(f"dashboard on http://127.0.0.1:{args.port} "
+                  "(loopback only, Ctrl-C to stop)")
+            try:
+                server.serve_forever()
+            except KeyboardInterrupt:
+                server.shutdown()
             return 0
         if args.command == "analyze":
             print(json.dumps(core.analyze_recent(args.limit),

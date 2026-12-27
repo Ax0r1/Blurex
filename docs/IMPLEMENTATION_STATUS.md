@@ -2,7 +2,7 @@
 
 Classification per the engineering specification. No capability is
 INDEPENDENTLY_AUDITED or PRODUCTION_VALIDATED. Test evidence:
-392 unittest cases green locally (Python 3.11/3.12 in CI), including
+403 unittest cases green locally (Python 3.11/3.12 in CI), including
 P0 security regression, WAF body/multipart, correlation/identity,
 observability, threat-intel/rule-lifecycle/privacy, fuzz and BLOREX
 Phase 1 platform suites.

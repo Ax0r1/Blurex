@@ -13,7 +13,11 @@ from typing import Any, Callable
 
 from .auth import Authenticator, SourceKeys
 from .config import PlatformConfig
+from .agentguard import AgentGuard
 from .endpoint_gateway import EndpointConfig, EndpointGateway
+from .firewall_observer import observe as _observe_firewall
+from .identity import IdentityTracker
+from .response import ResponseEngine
 from .events import SecurityEvent
 from .intelligence import IntelligenceEngine
 from .policy_engine import PolicyEngine
@@ -24,12 +28,11 @@ MODULE_VERSIONS = {
     "core": "2.0.0", "sentinel": "1.0.0", "storage": "1.1.0",
     "policy": "2.0.0", "intelligence": "2.0.0",
     "endpoint": "2.0.0 (optional, off by default)",
-    # Not yet implemented (TODO, later phases) - never claimed active:
-    "response": "TODO phase 3", "forensics": "TODO phase 3",
-    "agentguard": "TODO phase 4", "identity": "TODO phase 4",
-    "webguard": "TODO phase 5",
-    "firewall_observer": "TODO phase 5 (observe-only by design)",
-    "human": "TODO phase 6", "api": "TODO phase 6",
+    "response": "3.0.0 (simulation only)",
+    "forensics": "3.0.0", "agentguard": "4.0.0",
+    "identity": "4.0.0", "webguard": "5.0.0",
+    "firewall_observer": "5.0.0 (read-only)",
+    "human": "6.0.0 (local dashboard)", "api": "6.0.0 (local IPC/HTTP)",
 }
 
 
@@ -46,6 +49,11 @@ class Core:
             admin_actors=set(self.config.admin_actors),
             autonomous=self.config.autonomous)
         self.intelligence = IntelligenceEngine()
+        self.response = ResponseEngine(
+            admin_targets=set(self.config.admin_actors) | {"root"})
+        self.agentguard = AgentGuard()
+        self.identity = IdentityTracker(
+            admin_actors=set(self.config.admin_actors))
         self.endpoint = EndpointGateway(EndpointConfig(
             enabled=self.config.endpoint_enabled,
             base_url=self.config.endpoint_base_url,
@@ -129,6 +137,12 @@ class Core:
             event = SecurityEvent.from_dict(message)
         except (ValueError, TypeError) as exc:
             return {"accepted": False, "reason": f"invalid event: {exc}"}
+        # Least privilege: IPC peers may not impersonate core/policy
+        # or submit policy/system control events.
+        if event.module in ("core", "policy") or \
+                event.category in ("policy",):
+            return {"accepted": False,
+                    "reason": "module/category not permitted via IPC"}
         event.authenticated_actor = (
             f"uid={peer['uid']} pid={peer['pid']} (ipc peer)")
         event.source_type = "local_module"
@@ -184,6 +198,9 @@ class Core:
         return {"ok": False, "error": result.error,
                 "usage": result.usage}
 
+    def firewall_status(self) -> dict[str, Any]:
+        return _observe_firewall()
+
     def status(self) -> dict[str, Any]:
         ok, lines, problem = self.store.verify_chain()
         return {
@@ -200,6 +217,6 @@ class Core:
             "endpoint_enabled": self.config.endpoint_enabled,
             "endpoint_usage": self.endpoint.usage,
             "autonomous": self.config.autonomous,
-            "response_execution": "disabled in Phase 2 (decisions only)",
+            "response_execution": "simulation only (no state changes)",
             "firewall": "never modified (observe-only design)",
         }

@@ -90,7 +90,12 @@ class Baseline:
     @classmethod
     def learn(cls, events: list[SecurityEvent],
               windows: int = 1) -> "Baseline":
-        counter = Counter(f"{e.category}:{e.title}" for e in events)
+        # Poisoning guard: only trusted, non-elevated behaviour may
+        # become baseline; suspicious activity never silently normalises.
+        safe = [e for e in events
+                if e.trust_status in ("trusted_local", "authenticated")
+                and e.risk_score < 45]
+        counter = Counter(f"{e.category}:{e.title}" for e in safe)
         return cls({k: v / max(1, windows) for k, v in counter.items()})
 
     def to_dict(self) -> dict[str, float]:
@@ -105,6 +110,10 @@ class IntelligenceEngine:
 
     # -- correlation ------------------------------------------------------
     def correlate(self, events: list[SecurityEvent]) -> list[Correlation]:
+        if any(e.timestamp <= 0 or e.timestamp > time.time() + 86400
+               for e in events):
+            limitations.append("invalid/future timestamps present; "
+                               "ordering of those events is unreliable")
         ordered = sorted(events, key=lambda e: e.timestamp)
         groups: dict[str, list[SecurityEvent]] = defaultdict(list)
         for event in ordered:
@@ -220,8 +229,18 @@ class IntelligenceEngine:
         risk = int(max(0, min(100, peak + repetition_bonus
                               + correlation_bonus + anomaly_bonus)))
         # Unverified/AI-only input can never reach high risk alone.
-        best_trust = max(trusts) if trusts else 0
-        if best_trust <= TRUST_WEIGHT["unverified"]:
+        # Trust isolation (2.1): only trust of ELEVATED evidence counts.
+        # An unrelated trusted normal event must not lift unverified
+        # hostile-looking evidence; AI advisory never lifts trust.
+        elevated_trusts = [TRUST_WEIGHT.get(e.trust_status, 0.4)
+                           for e in elevated]
+        best_trust = max(elevated_trusts) if elevated_trusts else 0
+        trust_kinds = {e.trust_status for e in unique}
+        if len(trust_kinds) > 1:
+            limitations.append(
+                "mixed-trust evidence: " + ", ".join(sorted(trust_kinds))
+                + "; trust assessed per event/chain, never inherited")
+        if elevated and best_trust <= TRUST_WEIGHT["unverified"]:
             risk = min(risk, 59)
             limitations.append(
                 "risk capped: no authenticated/trusted source in window")
@@ -229,8 +248,9 @@ class IntelligenceEngine:
             min(0.95, statistics.mean(
                 [e.confidence * t for e, t in zip(unique, trusts)])
                 + 0.05 * len(correlations)), 3) if unique else 0.5
-        source_trust = max(unique, key=lambda e: TRUST_WEIGHT.get(
-            e.trust_status, 0)).trust_status
+        source_trust = (max(elevated, key=lambda e: TRUST_WEIGHT.get(
+            e.trust_status, 0)).trust_status if elevated else
+            "unverified")
         top = max(unique, key=lambda e: e.risk_score)
         if risk >= 75:
             hypothesis = ("possible multi-step hostile behaviour "

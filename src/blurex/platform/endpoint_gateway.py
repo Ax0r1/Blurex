@@ -17,6 +17,7 @@ import re
 import time
 import urllib.error
 import urllib.request
+from urllib.parse import urlparse
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable
@@ -24,6 +25,27 @@ from typing import Any, Callable
 from .events import SecurityEvent, redact_text
 
 Transport = Callable[[str, dict, dict, float], dict]
+
+
+def validate_endpoint_url(url: str) -> None:
+    """Strict endpoint URL validation (2.1)."""
+    try:
+        parsed = urlparse(url)
+        port = parsed.port  # raises on invalid port
+    except ValueError as exc:
+        raise ValueError(f"malformed endpoint URL: {exc}") from exc
+    if parsed.scheme not in ("https", "http"):
+        raise ValueError("endpoint scheme must be https (or loopback http)")
+    if parsed.username or parsed.password:
+        raise ValueError("credentials embedded in endpoint URL refused")
+    host = (parsed.hostname or "").lower()
+    if not host or "_" in host or host.startswith(".") or ".." in host:
+        raise ValueError("invalid endpoint hostname")
+    loopback = host in ("localhost", "127.0.0.1", "::1")
+    if parsed.scheme == "http" and not loopback:
+        raise ValueError("public http endpoint refused; use https")
+    if port is not None and not (1 <= port <= 65535):
+        raise ValueError("invalid endpoint port")
 
 
 @dataclass
@@ -41,10 +63,8 @@ class EndpointConfig:
             raise ValueError("endpoint timeout must be 1..120s")
         if not (0 <= self.max_retries <= 5):
             raise ValueError("endpoint max_retries must be 0..5")
-        if self.enabled and not self.base_url.startswith(
-                ("https://", "http://127.0.0.1", "http://localhost")):
-            raise ValueError(
-                "endpoint base_url must be https (or loopback http)")
+        if self.enabled:
+            validate_endpoint_url(self.base_url)
 
 
 def _urllib_transport(url: str, payload: dict, headers: dict,
@@ -53,7 +73,11 @@ def _urllib_transport(url: str, payload: dict, headers: dict,
         url, data=json.dumps(payload).encode(),
         headers={"Content-Type": "application/json", **headers},
         method="POST")
-    with urllib.request.urlopen(request, timeout=timeout) as response:
+    class _NoRedirect(urllib.request.HTTPRedirectHandler):
+        def redirect_request(self, *a, **k):
+            return None  # redirects refused: destination must be explicit
+    opener = urllib.request.build_opener(_NoRedirect)
+    with opener.open(request, timeout=timeout) as response:
         return json.loads(response.read(1024 * 1024).decode(
             "utf-8", errors="replace"))
 

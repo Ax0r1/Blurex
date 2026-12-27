@@ -50,6 +50,9 @@ class SourceKeys:
             raise ValueError("refusing symlinked source_keys.json")
         self._keys: dict[str, bytes] = {}
         if self.path.exists():
+            if self.path.stat().st_mode & 0o077:
+                raise ValueError(
+                    "source_keys.json must be owner-only (0600)")
             raw = json.loads(self.path.read_text(encoding="utf-8"))
             self._keys = {str(k): bytes.fromhex(str(v))
                           for k, v in raw.items()}
@@ -81,6 +84,22 @@ class SourceKeys:
 
     def get(self, source_id: str) -> bytes | None:
         return self._keys.get(source_id)
+
+    def rotate(self, source_id: str) -> bytes:
+        """Replace a source key; old signatures stop verifying."""
+        self._keys[source_id] = secrets.token_bytes(32)
+        self._save()
+        return self._keys[source_id]
+
+    def revoke(self, source_id: str) -> bool:
+        if source_id in self._keys:
+            del self._keys[source_id]
+            self._save()
+            return True
+        return False
+
+    def list_sources(self) -> list[str]:
+        return sorted(self._keys)
 
 
 class Authenticator:
