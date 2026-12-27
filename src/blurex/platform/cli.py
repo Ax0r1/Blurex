@@ -87,6 +87,11 @@ def ctl_main(argv: list[str] | None = None) -> int:
         "restore-verify", help="Verify a backup manifest (no overwrite)")
     _add_common(p_restore)
     p_restore.add_argument("directory")
+    p_restore2 = sub.add_parser(
+        "restore", help="Restore verified backup (daemon stopped)")
+    _add_common(p_restore2)
+    p_restore2.add_argument("directory")
+    p_restore2.add_argument("--force", action="store_true")
     p_dash = sub.add_parser("dashboard", help="Serve local dashboard (loopback)")
     _add_common(p_dash)
     p_dash.add_argument("--port", type=int, default=8787)
@@ -192,6 +197,12 @@ def ctl_main(argv: list[str] | None = None) -> int:
             result = _Store.verify_backup(args.directory)
             print(json.dumps(result, indent=2))
             return 0 if result["ok"] else 1
+        if args.command == "restore":
+            from .storage import EventStore
+            result = EventStore.restore_backup(
+                args.directory, core.store.data_dir, force=args.force)
+            print(json.dumps(result, indent=2))
+            return 0
         if args.command == "webguard-analyze":
             text = Path(args.logfile).read_text(
                 encoding="utf-8", errors="replace")[:5_000_000]
@@ -272,8 +283,17 @@ def daemon_main(argv: list[str] | None = None) -> int:
           f"ipc={'on' if ipc_server else 'off'}",
           flush=True)
     try:
+        scan_count = 0
         while not stopping["flag"]:
-            decisions = core.scan_once()
+            try:
+                decisions = core.scan_once()
+                scan_count += 1
+                if scan_count % 60 == 0:
+                    core.store.prune(config.retention_days)
+            except Exception as exc:  # one bad scan must not kill daemon
+                print(f"scan error (daemon continues): {exc}",
+                      file=sys.stderr, flush=True)
+                decisions = []
             alerts = [d for d in decisions if d["level"] in ("L2", "L3")]
             for d in alerts:
                 print(f"[{d['level']}] {d['action']}: {d['reason']}",

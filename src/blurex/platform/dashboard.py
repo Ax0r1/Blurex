@@ -53,6 +53,19 @@ def serve(core, host: str = "127.0.0.1", port: int = 8787):
 
     class Handler(BaseHTTPRequestHandler):
         def do_GET(self):  # noqa: N802
+            if self.path in ("/healthz", "/readyz"):
+                try:
+                    ok = core.store.verify_chain()[0]
+                except Exception:
+                    ok = False
+                body = json.dumps(
+                    {"ok": ok, "service": "blorex"}).encode()
+                self.send_response(200 if ok else 503)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+                return
             data = dashboard_data(core)
             if self.path.startswith("/api/"):
                 body = json.dumps(data, ensure_ascii=False).encode()

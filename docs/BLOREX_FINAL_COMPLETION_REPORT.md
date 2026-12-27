@@ -36,3 +36,17 @@ audit, CI after final push to verify, dedicated-user VM install.
   blorex-dashboard entry point added; install.sh venv/PEP668-safe.
 - AgentGuard/Identity/WebGuard connected to Core pipeline.
 - Final: 406 tests OK. Still Alpha, not production-ready.
+
+## Production hardening (2026-12-27)
+- Real dedicated-user install tested in Ubuntu 24.04 systemd env:
+  install.sh venv, blorex user, /var/lib/blorex 0700, IPC socket,
+  service active after restart, health exit 0, chain verify OK.
+  Bugs found+fixed by this test: venv perms, config group perms,
+  data_dir pinning, config keys ipc/response/webguard not parsed.
+- Bounded real response execution (opt-in, approval single-use,
+  quarantine+rollback, stop_process non-root, system paths refused).
+- Actual restore, upgrade script with backup+health check,
+  daemon scan exception isolation, retention wiring, /healthz.
+- 412 tests OK. Remaining: independent audit, real external server
+  soak, authenticated approval channel, privileged helper for
+  system-wide execution scope.

@@ -1,9 +1,20 @@
-# BLOREX platform configuration (Phase 1)
+# BLOREX production configuration
 [blorex]
-# data_dir = "/var/lib/blorex"        # default; user install uses ~/.local/share/blorex
+data_dir = "/var/lib/blorex"
+log_dir = "/var/log/blorex"
 scan_interval_seconds = 60
 retention_days = 90
-autonomous = false                    # true = pre-approved policies may act when admin absent (execution is Phase 3)
-endpoint_enabled = false              # AI endpoint is optional; core works fully offline
-admin_actors = []                     # e.g. ["root", "muhammed"] - never auto-restricted
-watch_files = []                      # e.g. ["/etc/passwd", "/etc/ssh/sshd_config"]
+autonomous = false
+admin_actors = ["root"]
+watch_files = ["/etc/passwd", "/etc/ssh/sshd_config"]
+ipc_enabled = true
+response_execution_enabled = false
+webguard_log_files = []
+
+[endpoint]
+enabled = false
+# base_url = "https://api.example.com/v1"
+# model = "your-model"
+# api_key_env = "BLOREX_ENDPOINT_API_KEY"
+timeout_seconds = 15
+max_retries = 2

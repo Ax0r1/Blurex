@@ -9,6 +9,7 @@ only; nothing executes and firewall rules are never touched.
 from __future__ import annotations
 
 import time
+from pathlib import Path
 from typing import Any, Callable
 
 from .auth import Authenticator, SourceKeys
@@ -50,7 +51,9 @@ class Core:
             autonomous=self.config.autonomous)
         self.intelligence = IntelligenceEngine()
         self.response = ResponseEngine(
-            admin_targets=set(self.config.admin_actors) | {"root"})
+            admin_targets=set(self.config.admin_actors) | {"root"},
+            execution_enabled=self.config.response_execution_enabled,
+            quarantine_dir=Path(self.config.data_dir) / "quarantine")
         self.agentguard = AgentGuard()
         self.identity = IdentityTracker(
             admin_actors=set(self.config.admin_actors))

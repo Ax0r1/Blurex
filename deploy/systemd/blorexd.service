@@ -1,7 +1,7 @@
 [Unit]
 Description=BLOREX daemon (Core + Sentinel + Intelligence, observe-only)
-After=network.target
-Documentation=file:///usr/share/doc/blorex/BLOREX_PHASE2.md
+After=network.target time-sync.target
+Wants=time-sync.target
 StartLimitIntervalSec=300
 StartLimitBurst=5
 
@@ -11,9 +11,14 @@ Type=simple
 #   sudo useradd --system --home /var/lib/blorex --shell /usr/sbin/nologin blorex
 User=blorex
 Group=blorex
-ExecStart=/usr/local/bin/blorexd --config /etc/blorex/blorex.toml
+ExecStart=/opt/blorex/venv/bin/blorexd --config /etc/blorex/blorex.toml
 Restart=on-failure
 RestartSec=5
+TimeoutStopSec=30
+MemoryMax=512M
+CPUQuota=50%
+TasksMax=128
+LimitNOFILE=4096
 # Least privilege: Sentinel only reads /proc, watched files and logs.
 # Phase 2 needs no network (endpoint gateway is opt-in; if enabled,
 # add AF_INET/AF_INET6 to RestrictAddressFamilies deliberately).
@@ -34,7 +39,9 @@ CapabilityBoundingSet=
 AmbientCapabilities=
 UMask=0077
 StateDirectory=blorex
+StateDirectoryMode=0700
 LogsDirectory=blorex
+LogsDirectoryMode=0700
 ReadWritePaths=/var/lib/blorex /var/log/blorex
 # To let Sentinel read failed logins, add the user to the adm group:
 #   sudo usermod -aG adm blorex

@@ -507,6 +507,33 @@ class EventStore:
                 target.read_bytes()).hexdigest() == expected
         return {"ok": all(results.values()), "files": results}
 
+    @staticmethod
+    def restore_backup(directory, data_dir, force: bool = False) -> dict:
+        """Restore a verified backup into data_dir. Refuses to
+        overwrite a non-empty data dir unless force=True (daemon must
+        be stopped; caller responsibility, documented in runbook)."""
+        import shutil as _shutil
+        check = EventStore.verify_backup(directory)
+        if not check["ok"]:
+            raise ValueError(f"backup verification failed: {check}")
+        dest = Path(data_dir)
+        if dest.exists() and any(dest.iterdir()) and not force:
+            raise ValueError("data dir non-empty; stop daemon and "
+                             "pass force to restore over it")
+        dest.mkdir(parents=True, exist_ok=True)
+        os.chmod(dest, 0o700)
+        restored = []
+        for name in check["files"]:
+            target = dest / name
+            if target.is_symlink():
+                raise ValueError(f"refusing symlink target {name}")
+            _shutil.copyfile(Path(directory) / name, target)
+            os.chmod(target, 0o600)
+            restored.append(name)
+        return {"restored": restored, "data_dir": str(dest),
+                "keys_restored": False,
+                "note": "restore checkpoint/source keys separately"}
+
     # -- retention --------------------------------------------------------
     def prune(self, retention_days: int) -> int:
         """Delete SQLite events older than retention. The JSONL evidence
