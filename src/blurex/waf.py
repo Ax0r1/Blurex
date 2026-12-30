@@ -116,7 +116,7 @@ _SENSITIVE_PATHS = ("/admin", "/backup", "/server-status", "/debug",
                     "/console", "/manager", "/private", "/staging",
                     "/api/internal", "/.env", "/.git")
 _SQLI = [re.compile(p, re.I) for p in (
-    r"union\s+(all\s+)?select", r"'\s*or\s+'?\d+'?\s*=\s*'?\d+",
+    r"union\s+(all\s+)?select", r"'\s*(or|and)\s*'?\d+'?\s*=\s*'?\d+",
     r";\s*(drop|delete|update|insert)\s+", r"sleep\s*\(\s*\d+\s*\)",
     r"benchmark\s*\(", r"information_schema", r"--\s*$")]
 _XSS = [re.compile(p, re.I) for p in (

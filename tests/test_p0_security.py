@@ -34,6 +34,19 @@ class DeterministicCoreTests(unittest.TestCase):
         self.assertEqual(v["action"], "block")
         self.assertIn("sqli", v["offences"])
 
+    def test_sqli_without_spaces_blocked(self):
+        # Found live on Kali 2026-12-30: 1'OR'1'='1 slipped past the
+        # spaced pattern and reached the origin. No-space OR/AND
+        # tautologies must block too, legitimate apostrophes must not.
+        for path in ("/search?q=1'OR'1'='1", "/search?q=1'AND'1'='1",
+                     "/search?q=1' OR '1'='1"):
+            v = shield().check("203.0.113.10", "GET", path, UA, b"")
+            self.assertEqual(v["action"], "block", path)
+            self.assertIn("sqli", v["offences"], path)
+        v = shield().check("203.0.113.11", "GET",
+                           "/search?q=rock' or roll music", UA, b"")
+        self.assertEqual(v["action"], "allow")
+
     def test_legitimate_traffic_passes_every_mode(self):
         for mode in WafMode:
             v = shield(mode).check("203.0.113.2", "GET", "/about/team",
